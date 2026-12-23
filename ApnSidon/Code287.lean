@@ -970,8 +970,7 @@ theorem code287_fullSpan :
     intro i hi
     unfold stdBasis16 stdBasisRaw
     split_ifs
-    · rfl
-    · omega
+    rfl
   have hstd_hi : ∀ i : Nat, i < 8 → stdBasis16 (i + 8) = ((0 : ZMod 2), ⟨1#8 <<< i⟩, (0 : GF256)) := by
     intro i hi
     unfold stdBasis16 stdBasisRaw
