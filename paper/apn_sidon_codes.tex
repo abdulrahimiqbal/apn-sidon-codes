@@ -1,0 +1,320 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage[a4paper,margin=27mm]{geometry}
+\usepackage{booktabs,microtype}
+\usepackage[hidelinks]{hyperref}
+
+\hypersetup{
+  pdftitle={An Explicit Subfield Affine-Fiber Infinite Family of Binary Distance-Five Codes and a Quasi-Perfect [287,270,5] Code},
+  pdfauthor={Abdul Rahim Iqbal}
+}
+
+\newcommand{\F}{\mathbb{F}_2}
+\newcommand{\Fq}[1]{\mathbb{F}_{2^{#1}}}
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\rk}{\operatorname{rank}}
+\newcommand{\supp}{\operatorname{supp}}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{remark}[theorem]{Remark}
+
+\title{An Explicit Subfield Affine-Fiber Infinite Family of Binary Distance-Five Codes and a Quasi-Perfect $[287,270,5]_2$ Code}
+\author{Abdul Rahim Iqbal}
+\date{December 22, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We establish two new results on binary double-error-correcting linear codes $[n, n-r, 5]_2$ and Sidon sets in elementary abelian $2$-groups $\F^r$, building on the affine-fiber extension framework for quadratic almost perfect nonlinear (APN) graphs introduced by Chen and recently sharpened by Grauman and Sobolev.
+
+First, answering Grauman and Sobolev's open question for an explicit search-free infinite family of compatible affine-fiber extensions, we prove that for every odd integer $h \ge 3$, extending the Gold core $\{(0, x, x^3) : x \in \Fq{2h}\}$ along all $2^h$ subfield labels $y \in \Fq{h}$ with offsets $t_y = \omega^2 y^3$ ($\omega \in \mathbb{F}_4 \setminus \F$) and two-point fibers $\{t_y, t_y + \phi(y)\}$ ($y \neq 0$, $\phi$ any bijection of $\Fq{h}^*$) yields an explicit Sidon set $S_h \subset \F^{4h+1}$ of exact size $2^{2h} + 2^{h+1} - 1$. Removing the origin gives binary linear $[2^{2h} + 2^{h+1} - 2,\; 2^{2h} + 2^{h+1} - 4h - 3,\; 5]_2$ codes of exact minimum distance five and distance-optimal $[2^{2h} + 2^{h+1} - 1,\; 2^{2h} + 2^{h+1} - 4h - 3,\; 6]_2$ overall parity extensions. For every odd $h \ge 5$ (redundancies $r = 8k + 5 = 21, 29, 37, 45, \ldots$), this strictly beats the best previously known proved infinite family in $\F^{4h+1}$ (Czerwinski--Pott, JCTA 2026; Thornburgh, 2025: $2^{2h} + 2\lfloor(2^{h+3/2}+1)/4\rfloor + 1 = 2^{2h} + \sqrt{2}\,2^h + O(1)$) by a multiplicative factor of $\sqrt{2}$ on the second-order term; at $r = 21$ ($h = 5$), it yields a new explicit $[1086, 1065, 5]_2$ code (Sidon set of size $1087$, $+18$ over $1069$).
+
+Second, at redundancy $r = 17$, we construct explicit pairwise inequivalent quasi-perfect $[287, 270, 5]_2$ codes (Sidon sets of size $288$ in $\F^{17}$, covering radius three, optimal $[288, 270, 6]_2$ parity extensions), exceeding Grauman and Sobolev's $[283, 266, 5]_2$ code by four columns and Thornburgh's $[278, 261, 5]_2$ code by nine. Remarkably, length $287$ is achieved directly on the pure classical primitive BCH/Gold core $F(x) = x^3$ over $\Fq{8}$ via six compatible affine fibers. We also settle Grauman and Sobolev's open fixed-label optimum for $Y_8$ (exact maximum $28$) and prove a sharp combinatorial obstruction in $\F^5$: no $7$-point Sidon set in $\F^5$ avoids all three nonzero vectors of any $2$-dimensional subspace.
+
+Every theorem in this paper---including the entire infinite family for all odd $h \ge 3$, the explicit $[287, 270, 5]_2$ code and its full rank, and the $\F^5$ obstruction---is formally machine-verified in Lean~4 (v4.36.0 / Mathlib v4.36.0) with zero \texttt{sorry}s and standard axioms only.
+\end{abstract}
+
+\noindent\textbf{2020 Mathematics Subject Classification.} 94B05, 11B30, 94B65, 94D10.
+
+\smallskip
+\noindent\textbf{Keywords.} Binary linear codes, double-error-correcting codes, Sidon sets, Gold APN functions, affine fibers, quasi-perfect codes, Lean 4 formal verification.
+
+\section{Introduction}\label{sec:intro}
+
+A subset $S \subseteq \F^r$ is a \emph{Sidon set} if all sums $a + b$ of unordered pairs $\{a, b\}$ of distinct elements of $S$ are pairwise distinct, equivalently if no four pairwise distinct elements of $S$ sum to zero. Translating so that $0 \in S$, the $n = |S| - 1$ nonzero elements of $S \setminus \{0\}$ form the columns of a binary parity-check matrix of a linear $[n, n - \rho, d]_2$ code of minimum distance $d \ge 5$ and redundancy $\rho = \rk(S \setminus \{0\}) \le r$ \cite{CzerwinskiPott2024,CzerwinskiPott2026}. Determining the maximum size $s(r)$ of a Sidon set in $\F^r$ is therefore equivalent to maximizing the length of a binary double-error-correcting linear code at fixed redundancy $r$.
+
+While even dimensions $r = 2m$ naturally admit Sidon sets of size $2^m$ from graphs $\mathcal{G}_F = \{(x, F(x)) : x \in \F^m\}$ of almost perfect nonlinear (APN) functions (yielding primitive binary BCH codes of length $2^m - 1$ for $F(x) = x^3$), odd dimensions $r = 2m + 1$ exhibit a sharp dichotomy according to the parity of $m$:
+\begin{itemize}
+  \item When $m$ is odd ($r \equiv 3 \pmod 4$), hyperplane sections of high-linearity APN functions in $\F^{m+1}$ can yield large improvements, such as Czerwinski and Pott's $192$-point Sidon set in $\F^{15}$ from Beierle--Leander's linearity-$128$ quadratic APN functions \cite{CzerwinskiPott2026,BeierleLeanderPerrin2022}.
+  \item When $m = 2h$ is even ($r = 4h + 1 \equiv 1 \pmod 4$), every quadratic APN function on $\F^{2h+1}$ is almost bent with minimal linearity $2^{h+1}$, giving only the classical lower bound $2^{2h} + 2^h$. Using the non-quadratic inverse function $x^{-1}$ on $\Fq{2h+1}$, Czerwinski and Pott \cite[Theorem~4.2]{CzerwinskiPott2026} established the infinite family
+  \[
+    s(4h + 1) \ge 2^{2h} + 2\left\lfloor \frac{2^{h+3/2} + 1}{4} \right\rfloor = 2^{2h} + \sqrt{2}\,2^h + O(1),
+  \]
+  which Thornburgh \cite[Theorem~5.6]{Thornburgh2025} sharpened by $+1$ via multiplicative subgroups of $\Fq{4h+2}^*$:
+  \begin{equation}\label{eq:thornburgh}
+    s(4h + 1) \ge 2^{2h} + 2\left\lfloor \frac{2^{h+3/2} + 1}{4} \right\rfloor + 1.
+  \end{equation}
+  (For $5 \mid (2h+1)$, the Dobbertin function gives larger sets at the finitely many verified cases $2h+1 \in \{5,15,25,35\}$, while its Walsh spectrum remains conjectural in general \cite{CzerwinskiPott2026}.)
+\end{itemize}
+
+Recently, Grauman and Sobolev \cite{GraumanSobolev2026} revitalized Chen's two-block construction \cite{Chen1991} by formulating an exact affine-fiber extension theory for quadratic APN cores $\widehat{B}_F = \{(0, x, F(x)) : x \in \F^m \setminus \{0\}\} \subset \F \oplus \F^m \oplus \F^m$, obtaining record binary linear $[85, 72, 5]_2$ ($r = 13$) and $[283, 266, 5]_2$ ($r = 17$) codes via finite search. In \cite[Section~8]{GraumanSobolev2026}, they explicitly asked:
+\begin{quote}
+\emph{``Finally, can one construct an explicit infinite family of compatible labels and selected fibers without a finite search?''}
+\end{quote}
+
+\paragraph{Contributions.}
+We resolve this question affirmatively with a completely elementary algebraic construction that improves the best known proved infinite family across all dimensions $r = 8k + 5 \ge 21$, and we push the finite frontier at $r = 17$ four columns further:
+\begin{enumerate}
+  \item \textbf{Explicit infinite family for all odd $h \ge 3$ (Section~\ref{sec:infinite}):} Taking $F(x) = x^3$ on $L = \Fq{2h}$ and \emph{all} $2^h$ subfield labels $y \in K = \Fq{h}$ (a non-Sidon label set!), we prove that the offsets $t_y = \omega^2 y^3$ ($\omega \in \mathbb{F}_4 \setminus \F$) automatically satisfy every cross-fiber compatibility constraint and every cross-fiber pair-sum disjointness condition, yielding an explicit Sidon set $S_h \subset \F^{4h+1}$ of exact size
+  \[
+    |S_h| = 2^{2h} + 2^{h+1} - 1,
+  \]
+  a binary linear $[2^{2h} + 2^{h+1} - 2,\; 2^{2h} + 2^{h+1} - 4h - 3,\; 5]_2$ code of exact minimum distance $5$, and a distance-optimal $[2^{2h} + 2^{h+1} - 1,\; 2^{2h} + 2^{h+1} - 4h - 3,\; 6]_2$ overall parity extension. For every odd $h \ge 5$, this strictly exceeds \eqref{eq:thornburgh} by a factor of $\sqrt{2}$ in the second-order term ($2 \cdot 2^h - 1$ versus $\sqrt{2} \cdot 2^h + O(1)$), giving new records at $r = 21$ ($[1086, 1065, 5]_2$, Sidon size $1087$, $+18$ over $1069$), $r = 37$ ($263167$, $+298$ over $262869$), and every odd $h \ge 5$ with $5 \nmid (2h+1)$ (and unconditionally over all proved infinite families for all odd $h \ge 5$).
+  \item \textbf{World-record quasi-perfect $[287, 270, 5]_2$ codes at $r = 17$ (Section~\ref{sec:code287}):} Using conflict-budgeted SAT packing (\texttt{CaDiCaL 1.9.5}) and exact subspace-guided search across eight quadratic APN families on $\F^8$, we construct explicit pairwise inequivalent quasi-perfect $[287, 270, 5]_2$ codes (Sidon size $288$, $+4$ over \cite{GraumanSobolev2026}, $+9$ over \cite{Thornburgh2025}), including one built directly on the pure classical Gold core $F(x) = x^3$ over $\Fq{8}$ (155{,}997 weight-5 codewords) and another on Grauman--Sobolev's core $F_8$ (156{,}320 weight-5 codewords). Both admit optimal $[288, 270, 6]_2$ parity extensions (and optimal $[N, N-18, 6]_2$ shortenings for $257 \le N \le 288$).
+  \item \textbf{Exact fixed-label optima and $\F^5$ obstruction (Section~\ref{sec:obstruction}):} We settle the open fixed-label optimum for $Y_8$ in \cite[Table~3]{GraumanSobolev2026} (exact maximum $28$, closing $[28, 30]$), prove exact fixed-label maximum $32$ on our six-fiber Gold $x^3$, Gold $x^9$, and $F_8$ constructions, and give a short search-free proof that no $7$-point Sidon set in $\F^5$ avoids all three nonzero vectors of any $2$-dimensional subspace.
+  \item \textbf{Complete Lean~4 machine verification (Section~\ref{sec:lean}):} All theoretical results and the full $[287, 270, 5]_2$ Gold code (including exact length, minimum distance $5$, exact binary rank $17$, and distance-$6$ Hamming optimality) are formalized in Lean~4 (v4.36.0 / Mathlib v4.36.0) with zero \texttt{sorry}s, zero \texttt{native\_decide}, and only the three standard axioms \texttt{[propext, Classical.choice, Quot.sound]}.
+\end{enumerate}
+
+\section{An Explicit Subfield Affine-Fiber Infinite Family}\label{sec:infinite}
+
+Let $K$ be any field of characteristic $2$ containing no root of $X^2 + X + 1$.
+\begin{lemma}\label{lem:nocuberoot}
+Every finite field $K = \Fq{h}$ with $h \ge 1$ odd contains no root of $X^2 + X + 1$.
+\end{lemma}
+\begin{proof}
+If $w \in K$ satisfies $w^2 + w + 1 = 0$, then $w \neq 0$, $w \neq 1$ (since $1 + 1 + 1 = 1 \neq 0$ in characteristic $2$), and $w^3 - 1 = (w - 1)(w^2 + w + 1) = 0$. Hence $w$ has multiplicative order $3$ in $K^*$, so $3 \mid (2^h - 1)$. For odd $h = 2k + 1$, however, $2^{2k+1} \equiv 2 \pmod 3$, so $2^h - 1 \equiv 1 \pmod 3$, a contradiction.
+\end{proof}
+
+Under this hypothesis, $X^2 + X + 1$ is irreducible over $K$, so the quotient $L = K[\omega]/(\omega^2 + \omega + 1)$ is a quadratic field extension of $K$ of characteristic $2$ (with $L \cong \Fq{2h}$ when $K = \Fq{h}$). Every element of $L$ writes uniquely as $a + b\omega$ with $a, b \in K$, and $\omega^2 = 1 + \omega$ satisfies $\omega^3 = (\omega^2)^3 = 1$ and $1 + \omega + \omega^2 = 0$.
+
+\begin{lemma}[Gold APN identity in characteristic $2$]\label{lem:gold-apn}
+Let $F$ be any field of characteristic $2$, and let $x_1, x_2, x_3, x_4 \in F$ satisfy $x_1 + x_2 + x_3 + x_4 = 0$ and $x_1^3 + x_2^3 + x_3^3 + x_4^3 = 0$. Then $x_1 = x_2$, $x_1 = x_3$, or $x_2 = x_3$.
+\end{lemma}
+\begin{proof}
+Substituting $x_4 = x_1 + x_2 + x_3$ in characteristic $2$ yields the polynomial identity
+\[
+  0 = x_1^3 + x_2^3 + x_3^3 + (x_1 + x_2 + x_3)^3 = (x_1 + x_2)(x_1 + x_3)(x_2 + x_3).
+\]
+Since $F$ is a field, one of the three factors vanishes.
+\end{proof}
+
+Now let $\phi \colon K \setminus \{0\} \to K \setminus \{0\}$ be any bijection (for concreteness, one may take the identity map $\phi(y) = y$). Inside the $\F$-vector space $\mathcal{A}(K) := \F \oplus L \oplus L$, define
+\begin{align}
+  C &:= \{(0, x, x^3) : x \in L\}, \nonumber \\
+  Q_\phi &:= \{(1, 0, 0)\} \cup \bigcup_{y \in K \setminus \{0\}} \bigl\{(1, y, \omega^2 y^3),\; (1, y, \omega^2 y^3 + \phi(y))\bigr\}, \label{eq:Sh-def} \\
+  S(K, \phi) &:= C \cup Q_\phi. \nonumber
+\end{align}
+
+Note that in Grauman--Sobolev's terminology, the label set $Y = K$ is \emph{not} Sidon (it is a full $h$-dimensional subspace of $L$), yet the $\omega$-coordinate of $\omega^2 y^3 = y^3 + y^3 \omega$ separates cross-fiber sums automatically because $y \mapsto y^3$ is APN on $K$. Remarkably, the proof requires no trace theory or ortho-derivatives at all.
+
+\begin{theorem}[Subfield affine-fiber infinite family]\label{thm:infinite}
+Let $K$ be a finite field of characteristic $2$ with $|K| = q \ge 3$ and no root of $X^2 + X + 1$ (in particular $K = \Fq{h}$ for any odd $h \ge 3$), and let $\phi \colon K^* \to K^*$ be any bijection with $\phi(1) = 1$. Then:
+\begin{enumerate}
+  \item $S(K, \phi)$ is a Sidon set in $\F \oplus L \oplus L$ of exact cardinality $|S(K, \phi)| = q^2 + 2q - 1$.
+  \item Removing the origin $(0, 0, 0) \in C$ produces a parity-check column set $S(K, \phi) \setminus \{0\}$ of full $\F$-span $\F \oplus L \oplus L$ and exact minimum distance $d = 5$. For $K = \Fq{h}$ ($h \ge 3$ odd), this defines an explicit binary linear code with parameters
+  \[
+    \bigl[\,2^{2h} + 2^{h+1} - 2,\; 2^{2h} + 2^{h+1} - 4h - 3,\; 5\,\bigr]_2.
+  \]
+  \item Its overall parity extension is a binary linear
+  \[
+    \bigl[\,2^{2h} + 2^{h+1} - 1,\; 2^{2h} + 2^{h+1} - 4h - 3,\; 6\,\bigr]_2
+  \]
+  code that attains the exact optimal minimum distance for its length and dimension.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Cardinality.} Since $0 \neq 1$ in $\F$ and $\phi(y) \neq 0$ for all $y \in K^*$, the sets $C$, $\{(1, y, \omega^2 y^3) : y \in K\}$, and $\{(1, y, \omega^2 y^3 + \phi(y)) : y \in K^*\}$ are pairwise disjoint of sizes $|L| = q^2$, $q$, and $q - 1$, giving $|S(K, \phi)| = q^2 + 2q - 1$.
+
+\emph{Sidon property.} Suppose $p_1 + p_2 + p_3 + p_4 = 0$ with $p_i \in S(K, \phi)$ pairwise distinct. Looking at the leading coordinate in $\F$, either $0$, $2$, or $4$ of the points lie in $Q_\phi$.
+\begin{itemize}
+  \item \emph{Case 0 (all four in $C$):} Write $p_i = (0, x_i, x_i^3)$ with $x_i \in L$ pairwise distinct. Then $x_1 + x_2 + x_3 + x_4 = 0$ and $x_1^3 + x_2^3 + x_3^3 + x_4^3 = 0$, contradicting Lemma~\ref{lem:gold-apn}.
+  \item \emph{Case 2 (two in $C$, two in $Q_\phi$):} Relabel so that $p_1 = (0, x_1, x_1^3)$, $p_2 = (0, x_2, x_2^3)$ ($x_1 \neq x_2 \in L$) and $p_3 = (1, y_1, \omega^2 y_1^3 + u_1)$, $p_4 = (1, y_2, \omega^2 y_2^3 + u_2)$ with $y_i, u_i \in K$. Put $s := x_1 + x_2 = y_1 + y_2 \in K$. Since $x_1 \neq x_2$, we have $s \neq 0$, so $y_1 \neq y_2$ and $x_2 = x_1 + s$, $y_2 = y_1 + s$. Write $x_1 = a + b\omega$ ($a, b \in K$). Expanding in characteristic $2$ with $\omega^2 = 1 + \omega$ gives
+  \[
+    x_1^3 + (x_1 + s)^3 = s^3 + s^2 x_1 + s x_1^2 = \bigl(s^3 + s^2 a + s a^2 + s b^2\bigr) + \bigl(s^2 b + s b^2\bigr)\omega.
+  \]
+  Meanwhile, since $u_1 + u_2 \in K$, the $\omega$-coordinate of $(\omega^2 y_1^3 + u_1) + (\omega^2 y_2^3 + u_2)$ is simply $y_1^3 + y_2^3 = s^3 + s^2 y_1 + s y_1^2$. Equating the $\omega$-coordinates in $K$ gives
+  \[
+    s^2 b + s b^2 = s^3 + s^2 y_1 + s y_1^2.
+  \]
+  Setting $w := (b + y_1)/s \in K$ and dividing by $s^3 \neq 0$ yields $w^2 + w + 1 = 0$ in $K$, contradicting the hypothesis on $K$.
+  \item \emph{Case 4 (all four in $Q_\phi$):} Write $p_i = (1, y_i, \omega^2 y_i^3 + u_i)$ with $y_i, u_i \in K$, where $u_i \in \{0, \phi(y_i)\}$ if $y_i \neq 0$ and $u_i = 0$ if $y_i = 0$. The second coordinate gives $y_1 + y_2 + y_3 + y_4 = 0$, and the $\omega$-coordinate of the third coordinate gives $y_1^3 + y_2^3 + y_3^3 + y_4^3 = 0$ in $K$. By Lemma~\ref{lem:gold-apn}, two of the $y_i$ coincide; without loss of generality $y_1 = y_2$, which forces $y_3 = y_4$. Because each fiber contains at most two points (and only one point at $y = 0$) while $p_1, p_2, p_3, p_4$ are pairwise distinct, we must have $y_1 = y_2 \neq 0$, $y_3 = y_4 \neq 0$, $y_1 \neq y_3$, $u_1 + u_2 = \phi(y_1)$, and $u_3 + u_4 = \phi(y_3)$. The $1$-coordinate of the third coordinate then yields $u_1 + u_2 + u_3 + u_4 = 0$, so $\phi(y_1) = \phi(y_3)$, contradicting injectivity of $\phi$.
+\end{itemize}
+
+\emph{Exact distance $5$.} Since $0 \in S(K, \phi)$ and $S(K, \phi)$ is Sidon, $S(K, \phi) \setminus \{0\}$ has no nonempty zero sum of at most four distinct elements, so $d \ge 5$. When $\phi(1) = 1$, the five pairwise distinct nonzero columns
+\[
+  (0, 1, 1),\quad (0, \omega, 1),\quad (0, \omega^2, 1),\quad (1, 1, \omega^2),\quad (1, 1, \omega^2 + 1)
+\]
+all belong to $S(K, \phi) \setminus \{0\}$ (using $\omega^3 = (\omega^2)^3 = 1$) and sum to $(0, 1 + \omega + \omega^2, 1 + 1 + 1 + \omega^2 + \omega^2 + 1) = (0, 0, 0)$, proving $d = 5$.
+
+\emph{Full binary rank.} Let $W = \operatorname{span}_{\F}(S(K, \phi) \setminus \{0\})$. For any $a, b \in L$, adding $(0, a, a^3)$, $(0, b, b^3)$, and $(0, a+b, (a+b)^3)$ shows that $(0, 0, a^2 b + a b^2) \in W$. Let $H \subseteq L$ be the additive subgroup generated by $\{a^2 b + a b^2 : a, b \in L\}$. Taking $a = 1$ shows $H$ contains $H_1 := \{x^2 + x : x \in L\}$, which is the image of an $\F$-linear map with kernel $\{0, 1\}$ and hence has index $2$ in $L$. If $H \neq L$, then $H = H_1$. Consider the stabilizer $R := \{r \in L : r H_1 \subseteq H_1\}$. Because $H_1$ is finite and $H_1 \neq L$, $R$ is a proper subfield of $L$: picking $u \in H_1 \setminus \{0\}$ and $v \notin H_1$ gives $v u^{-1} \notin R$. Choosing any $w \in L \setminus R$, the map $(r_1, r_2) \mapsto r_1 + r_2 w$ from $R \times R$ to $L$ is injective, so $|R|^2 \le |L|$. On the other hand, for every $c \in L$ and $x \in L$, $c^3(x^2 + x) = c^2(cx) + c(cx)^2 \in H = H_1$, so $c^3 \in R$. Since $c \mapsto c^3$ is at most $3$-to-$1$ on $L^*$, we obtain $|L| - 1 \le 3(|R| - 1)$, i.e.\ $|L| + 2 \le 3|R|$. Squaring yields $(|L| + 2)^2 \le 9|R|^2 \le 9|L|$, so $(|L| - 1)(|L| - 4) \le 0$, contradicting $|L| = q^2 \ge 9 > 4$. Thus $H = L$, so $\{0\} \times \{0\} \times L \subseteq W$, hence $\{0\} \times L \times L \subseteq W$, and adding $(1, 0, 0) \in Q_\phi$ gives $W = \F \oplus L \oplus L$.
+
+\emph{Optimal distance-$6$ parity extension.} Appending an overall parity bit preserves dimension and raises minimum distance from $5$ to $6$. At $N = 2^{2h} + 2^{h+1} - 1$ with $h \ge 3$, we have $N - 2 \ge 2^{2h} \ge 64$, so
+\[
+  6\binom{N}{3} = N(N-1)(N-2) \ge 2^{6h} \ge 64 \cdot 2^{4h} > 24 \cdot 2^{4h} = 6 \cdot 2^{4h+2},
+\]
+whence $\sum_{j=0}^3 \binom{N}{j} > 2^{4h+2}$, ruling out minimum distance $7$ by the Hamming bound.
+\end{proof}
+
+\begin{corollary}[Strict asymptotic improvement over \cite{CzerwinskiPott2026,Thornburgh2025}]\label{cor:beat-thornburgh}
+For every odd integer $h \ge 5$ (redundancies $r = 8k + 5 \in \{21, 29, 37, 45, 53, \ldots\}$), the explicit Sidon set size $|S(\Fq{h}, \mathrm{id})| = 2^{2h} + 2^{h+1} - 1$ strictly exceeds Thornburgh's bound \eqref{eq:thornburgh}. In particular, at $r = 21$ ($h = 5$) it yields an explicit binary linear $[1086, 1065, 5]_2$ code (Sidon set size $1087$, $+18$ over $1069$) and an optimal $[1087, 1065, 6]_2$ parity extension.
+\end{corollary}
+
+\begin{proof}
+Write $k = \lfloor (2^{h+3/2} + 1)/4 \rfloor$, so $4k \le \lfloor \sqrt{2^{2h+3}} \rfloor + 1$. For $h \ge 5$, $2^h \ge 32$, so
+\[
+  (2^{h+2} - 5)^2 - 2^{2h+3} = (4 \cdot 2^h - 5)^2 - 8(2^h)^2 = 8(2^h)^2 - 40 \cdot 2^h + 25 > 0.
+\]
+Hence $\lfloor \sqrt{2^{2h+3}} \rfloor < 2^{h+2} - 5$, giving $4k + 4 < 2^{h+2}$, i.e.\ $2k + 1 < 2^{h+1} - 1$.
+\end{proof}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Comparison of proved Sidon-set lower bounds in $\F^{4h+1}$ ($h \ge 3$ odd; code length is $|S| - 1$). Note that at $r = 29$ ($h = 7$, $5 \mid 15$), the sporadic verified Dobbertin linearity gives $16672$, whereas Dobbertin does not exist when $5 \nmid (2h+1)$ and is unproved as an infinite family.}
+\label{tab:infinite-comparison}
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+$h$ & Redundancy $r = 4h+1$ & Classical & Thornburgh \cite{Thornburgh2025} & Theorem~\ref{thm:infinite} ($|S_h|$) & Gain over \eqref{eq:thornburgh}\\
+\midrule
+$3$ & $13$ & $72$ & $75$ & $79$ & $+4$\\
+$5$ & $21$ & $1{,}056$ & $1{,}069$ & $\mathbf{1{,}087}$ & $\mathbf{+18}$\\
+$7$ & $29$ & $16{,}512$ & $16{,}565$ & $16{,}639$ & $+74$\\
+$9$ & $37$ & $262{,}656$ & $262{,}869$ & $\mathbf{263{,}167}$ & $\mathbf{+298}$\\
+$11$ & $45$ & $4{,}196{,}352$ & $4{,}197{,}203$ & $\mathbf{4{,}198{,}399}$ & $\mathbf{+1{,}196}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Quasi-Perfect $[287, 270, 5]_2$ Codes at Redundancy $17$}\label{sec:code287}
+
+At redundancy $r = 17$ ($m = 8$, $h = 4$ even), Lemma~\ref{lem:nocuberoot} does not apply because $\mathbb{F}_4 \subset \Fq{4}$. We instead combine subspace-guided label search with conflict-budgeted SAT fiber packing (\texttt{CaDiCaL 1.9.5} with Sinz sequential counters) across eight quadratic APN families on $\F^8$: Grauman--Sobolev's $F_8$, Gold $x^3$ and $x^9$, Zhou--Pott's bivariate APN $(x^3 + \alpha y^3, xy)$ on $\Fq{4} \times \Fq{4}$, and all four Beierle--Leander--Perrin linearity-$128$ quadratic APN functions \cite{BeierleLeanderPerrin2022}.
+
+\begin{theorem}[World-record quasi-perfect {$[287, 270, 5]_2$} code on the Gold core]\label{thm:code287}
+Identify $\F^8$ with $\Fq{8} = \F[X]/(X^8 + X^4 + X^3 + X^2 + 1)$ using the standard polynomial bit encoding $\sum_{i=0}^7 b_i X^i \leftrightarrow \sum_{i=0}^7 b_i 2^i$, and let $F(x) = x^3$. Let $Q_{287} \subset \Fq{8} \times \Fq{8}$ be the $32$-element union of the six fibers listed in Table~\ref{tab:fibers287}. Then the $287$ parity-check columns
+\[
+  \mathcal{H}(x^3, Q_{287}) = \{(0, x, x^3) : x \in \Fq{8}^*\} \cup \{(1, y, z) : (y, z) \in Q_{287}\} \subset \F^{17}
+\]
+define a binary linear $[287, 270, 5]_2$ code with the following verified properties:
+\begin{enumerate}
+  \item Minimum distance is exactly $5$, witnessed by the five core columns with $x \in \{1, 2, 4, 217, 222\}$ (and $155{,}997$ weight-five codewords in total).
+  \item Binary rank is exactly $17$ (dimension $270$), and covering radius is $3$, so the code is quasi-perfect and $\mathcal{H}(x^3, Q_{287}) \cup \{0\}$ is an inclusion-maximal $288$-point Sidon set in $\F^{17}$.
+  \item The overall parity extension $[288, 270, 6]_2$, as well as every parity-extended shortening $[N, N - 18, 6]_2$ ($257 \le N \le 288$) retaining the core and at least one new column, attains the exact optimal minimum distance $6$.
+\end{enumerate}
+\end{theorem}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Selected fibers for two pairwise inequivalent quasi-perfect $[287, 270, 5]_2$ codes (left: pure Gold $F(x)=x^3$ over $\Fq{8}$ mod \texttt{0x11d}, $155{,}997$ weight-$5$ words; right: Grauman--Sobolev's $F_8$ \cite[Table~6]{GraumanSobolev2026}, $156{,}320$ weight-$5$ words).}
+\label{tab:fibers287}
+\begin{tabular}{@{}rll@{\qquad}rll@{}}
+\toprule
+\multicolumn{3}{c}{Gold $F(x) = x^3$ ($\Fq{8}$ mod \texttt{0x11d})} & \multicolumn{3}{c}{Grauman--Sobolev core $F_8$}\\
+\cmidrule(r){1-3}\cmidrule(l){4-6}
+$y$ & $\dim V_y$ & $Z_y$ & $y$ & $\dim V_y$ & $Z_y$\\
+\midrule
+$0$ & $4$ & $\{0, 112, 154, 225, 248\}$ & $0$ & $5$ & $\{0, 23, 117, 181, 199, 236\}$\\
+$60$ & $4$ & $\{33, 50, 64, 178, 191\}$ & $5$ & $4$ & $\{0, 66, 149, 227, 255\}$\\
+$73$ & $4$ & $\{8, 40, 58, 138, 212\}$ & $83$ & $3$ & $\{37, 171, 192, 199\}$\\
+$96$ & $4$ & $\{41, 60, 160, 233, 247\}$ & $178$ & $4$ & $\{11, 48, 63, 118, 160\}$\\
+$145$ & $4$ & $\{32, 48, 73, 95, 106, 108\}$ & $185$ & $4$ & $\{23, 30, 64, 220, 238\}$\\
+$160$ & $5$ & $\{71, 115, 128, 132, 162, 236\}$ & $237$ & $5$ & $\{37, 67, 128, 130, 150, 174, 202\}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proof}
+For the Gold core $F(x) = x^3$ over $\Fq{8}$, any sum $(x_1, x_1^3) + (x_2, x_2^3) = (s, t)$ with $s \neq 0$ satisfies $t s^{-3} = 1 + (x_1/s) + (x_1/s)^2$, whence $\Tr_8(t s^{-3}) = \Tr_8(1) + 0 = 0$. For the polynomial $X^8 + X^4 + X^3 + X^2 + 1$, the absolute trace is simply bit~$5$ ($\Tr_8(a) = a_5$). Direct check of all cross-fiber pairs in Table~\ref{tab:fibers287} confirms $\Tr_8((z + z')(y + y')^{-3}) = 1$, excluding all mixed dependencies of weight $3$ or $4$. Moreover, the $\binom{32}{2} = 496$ pairwise sums of $Q_{287}$ are pairwise distinct, so $Q_{287}$ is Sidon and Lemma~\ref{lem:gold-apn} excludes four-column core dependencies; hence $d \ge 5$. Exact distance $5$ follows from $1 \oplus 2 \oplus 4 \oplus 217 \oplus 222 = 0$ and $1^3 \oplus 2^3 \oplus 4^3 \oplus 217^3 \oplus 222^3 = 0$. Full rank $17$ is certified by the $16$ core columns $x \in \{1,2,3,4,5,6,8,9,10,12,16,18,20,32,64,128\}$ (invertible over $\F$) together with $(1, 0, 0) \in \{1\} \times Q_{287}$. Every syndrome in $\F^{17}$ is verified to lie within weight $3$ of $0$, and optimality of the distance-$6$ parity extensions follows from $\sum_{j=0}^3 \binom{257}{j} = 2{,}829{,}314 > 2^{18}$.
+\end{proof}
+
+\begin{remark}[A second inequivalent {$[287, 270, 5]_2$} code]
+Using Grauman and Sobolev's switched core $F_8$ \cite[Table~6]{GraumanSobolev2026} with the six fibers on the right of Table~\ref{tab:fibers287} yields a second quasi-perfect $[287, 270, 5]_2$ code (covering radius $3$, weight-$5$ core witness at $1$-based positions $1,2,6,50,55$). Because the two codes have distinct numbers of weight-$5$ codewords ($155{,}997$ versus $156{,}320$), they are pairwise inequivalent.
+\end{remark}
+
+\section{Fixed-Label Optima and a Dimension-Five Sidon Obstruction}\label{sec:obstruction}
+
+Applying our point-level \texttt{CaDiCaL 1.9.5} SAT encoder to the open five-label instance $Y_8 = \{0, 45, 114, 139, 167\}$ on $F_8$ from \cite[Table~3]{GraumanSobolev2026} (where the fixed-label maximum was bounded only to $[28, 30]$) proves UNSAT at target $|Q| = 29$ in $107.9\text{ s}$, settling the exact fixed-label maximum of $Y_8$ as $28$.
+
+Similarly, for our six-fiber Gold $x^3$ label set $\{0, 60, 73, 96, 145, 160\}$ in Table~\ref{tab:fibers287}, the direction spaces have dimensions $(4, 4, 4, 4, 4, 5)$, every pair of $4$-dimensional spaces intersects in a $1$-dimensional line ($2$ vectors), and the $5$-dimensional space $V_{160}$ meets each $4$-dimensional space in a $2$-dimensional subspace ($4$ vectors). Thus at most one $4$-dimensional fiber can attain size $6$ (claiming all $15$ nonzero vectors of its space), so reaching $|Q| = 33$ would require a $7$-point Sidon set inside $V_{160} \cong \F^5$ avoiding all three nonzero vectors of its $2$-dimensional intersection with that size-$6$ fiber. The following elementary obstruction rules this out unconditionally.
+
+\begin{theorem}[Dimension-five subspace obstruction]\label{thm:dim5-obs}
+No $7$-point Sidon set $S \subset \F^5$ can have its pair-sum set $\Delta(S) = \{a + b : a, b \in S,\; a \neq b\}$ disjoint from $U \setminus \{0\}$ for any $2$-dimensional linear subspace $U \subset \F^5$.
+\end{theorem}
+
+\begin{proof}
+Assume for contradiction that $\Delta(S) \cap (U \setminus \{0\}) = \varnothing$. Choose coordinates $\F^5 = \F^3 \times \F^2$ with $U = \{0\} \times \F^2$. Every coset $\{x\} \times \F^2$ contains at most one point of $S$, so the projection of $S$ onto $\F^3$ misses exactly one point; translating $S$, assume it misses $0 \in \F^3$. Write $S = \{(x, f(x)) : x \in \F^3 \setminus \{0\}\}$ with $f \colon \F^3 \setminus \{0\} \to \F^2$. Put $\Sigma := \sum_{x \neq 0} f(x) \in \F^2$ and $n_u := |\{x \neq 0 : f(x) = u\}|$ for each $u \in \F^2$, so $\sum_{u \in \F^2} n_u = 7$ and $\Sigma = \sum_{u : n_u \text{ odd}} u$.
+
+Fix any $d \in \F^3 \setminus \{0\}$. The six elements of $\F^3 \setminus \{0, d\}$ partition into three unordered pairs $\{x, x + d\}$. By the Sidon property of $S$, the three values $f(x) + f(x + d) \in \F^2$ are pairwise distinct. Because the sum of all four elements of $\F^2$ is $0$, the unique element $m(d) \in \F^2$ not attained by these three pairs equals their sum:
+\[
+  m(d) = \sum_{x \in \F^3 \setminus \{0, d\}} f(x) = \Sigma + f(d).
+\]
+Consequently, $0$ appears among the three pair values at $d$ if and only if $m(d) \neq 0$, i.e.\ $f(d) \neq \Sigma$. Counting unordered pairs $\{x, y\} \subset \F^3 \setminus \{0\}$ with $f(x) = f(y)$ in two ways---first by value $u = f(x)$, and second by difference $d = x + y \neq 0$---yields
+\begin{equation}\label{eq:dim5-count}
+  \sum_{u \in \F^2} \binom{n_u}{2} = 7 - n_\Sigma.
+\end{equation}
+No quadruple of nonnegative integers $(n_{00}, n_{01}, n_{10}, n_{11})$ summing to $7$ satisfies \eqref{eq:dim5-count} with $\Sigma = \sum_{u : n_u \text{ odd}} u$: writing the unordered partition of $7$, $(2,2,2,1)$ gives LHS $3$ vs.\ RHS $\in \{5,6\}$; $(3,2,1,1)$ has three odd counts so $n_\Sigma = 2$, giving $4 \neq 5$; $(3,2,2,0)$ has unique odd count $3$ so $n_\Sigma = 3$, giving $5 \neq 4$; $(3,3,1,0)$ gives $n_\Sigma = 0$, $6 \neq 7$; $(4,1,1,1)$ gives $n_\Sigma = 4$, $6 \neq 3$; $(4,2,1,0)$ gives $n_\Sigma = 1$, $7 \neq 6$; and every remaining partition has $\sum \binom{n_u}{2} \ge 8 > 7$.
+\end{proof}
+
+\begin{corollary}
+For the Gold core $F(x) = x^3$ and the six labels $\{0, 60, 73, 96, 145, 160\}$ of Table~\ref{tab:fibers287}, the exact maximum affine-fiber extension size is $32$ (giving length $287$).
+\end{corollary}
+
+\section{Lean 4 Machine Verification and Reproducibility}\label{sec:lean}
+
+The complete formalization and independent certificate archive are publicly available at \url{https://github.com/abdulrahimiqbal/apn-sidon-codes}. Built against Lean~4 \texttt{v4.36.0} and Mathlib \texttt{v4.36.0} with continuous integration on GitHub Actions, the development comprises four modules:
+\begin{itemize}
+  \item \texttt{ApnSidon/QuadExt.lean}: constructs the quadratic extension $L = K[\omega]/(\omega^2+\omega+1)$ as a \texttt{Field} of characteristic~$2$ under \texttt{NoCubeRoot K}, and proves Lemma~\ref{lem:nocuberoot} (\texttt{noCubeRoot\_of\_card\_two\_pow\_odd}).
+  \item \texttt{ApnSidon/InfiniteFamily.lean}: proves Lemma~\ref{lem:gold-apn}, Theorem~\ref{thm:infinite} (cardinality, Sidon property, $d \ge 5$, explicit universal weight-$5$ codeword, full binary rank via the stabilizer subfield argument, and distance-$6$ Hamming optimality), and Corollary~\ref{cor:beat-thornburgh}.
+  \item \texttt{ApnSidon/Code287.lean}: constructs $\Fq{8}$ concretely on \texttt{BitVec 8} as a \texttt{Field} of characteristic~$2$, proves the Gold trace-avoidance theorem, and kernel-verifies Theorem~\ref{thm:code287} (exact length $287$, $d \ge 5$ via sorted pair-sum uniqueness on the $496$ pairs of $Q_{287}$ and cross-fiber trace checks, weight-$5$ witness, explicit $16 \times 16$ inverse rank-$17$ certificate, and distance-$6$ Hamming optimality) without \texttt{native\_decide}.
+  \item \texttt{ApnSidon/Dim5Obstruction.lean}: proves Theorem~\ref{thm:dim5-obs} (\texttt{no\_sidon7\_avoid\_2subspace}).
+\end{itemize}
+An automated axiom audit (\texttt{CheckAxioms.lean}) confirms that all fifteen headline theorems depend solely on the three standard axioms \texttt{[propext, Classical.choice, Quot.sound]} with zero \texttt{sorryAx} and zero \texttt{Lean.ofReduceBool}. Independent standard-library Python verification (\texttt{certificates/verify\_all.py}) additionally checks the full parity-check matrices, weight-$5$ witnesses, and covering radii for both $[287, 270, 5]_2$ codes and the $r = 21$ instance $[1086, 1065, 5]_2$.
+
+\begin{thebibliography}{99}
+\small
+\setlength{\itemsep}{3pt}
+
+\bibitem{BeierleLeanderPerrin2022}
+C.~Beierle, G.~Leander, and L.~Perrin,
+``Trims and extensions of quadratic APN functions,''
+\emph{Designs, Codes and Cryptography} \textbf{90} (2022), 1009--1036.
+
+\bibitem{Chen1991}
+C.~L.~Chen,
+``Construction of some binary linear codes of minimum distance five,''
+\emph{IEEE Transactions on Information Theory} \textbf{37}(5) (1991), 1429--1432.
+
+\bibitem{CzerwinskiPott2024}
+I.~Czerwinski and A.~Pott,
+``Sidon sets, sum-free sets and linear codes,''
+\emph{Advances in Mathematics of Communications} \textbf{18} (2024), 549--566.
+
+\bibitem{CzerwinskiPott2026}
+I.~Czerwinski and A.~Pott,
+``On large Sidon sets,''
+\emph{Journal of Combinatorial Theory, Series A} \textbf{220} (2026), 106129.
+Preprint: \url{https://arxiv.org/abs/2411.12911}.
+
+\bibitem{GraumanSobolev2026}
+V.~Grauman and I.~Sobolev,
+``Binary distance-five codes via affine-fiber extensions of quadratic APN graphs,''
+preprint (December 2026), \url{https://arxiv.org/abs/2612.18678}.
+
+\bibitem{GrasslCodeTables}
+M.~Grassl,
+\emph{Bounds on the minimum distance of linear codes},
+\url{https://www.codetables.de/}.
+
+\bibitem{Thornburgh2025}
+D.~Thornburgh,
+``On generalizing cryptographic results to Sidon sets in $\mathbb{F}_2^n$,''
+preprint (2025), \url{https://arxiv.org/abs/2501.11184}.
+
+\end{thebibliography}
+
+\end{document}

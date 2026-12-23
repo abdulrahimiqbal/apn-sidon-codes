@@ -1,0 +1,34 @@
+name: Lean Build & Axiom Audit
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan & Lean toolchain
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+      - name: Fetch Mathlib cache and build
+        run: |
+          lake exe cache get
+          lake build ApnSidon
+      - name: Axiom audit
+        run: |
+          OUT=$(lake env lean CheckAxioms.lean 2>&1)
+          echo "$OUT"
+          if echo "$OUT" | grep -qE "sorryAx|ofReduceBool|trustCompiler|error:"; then
+            echo "ERROR: non-standard axiom or error detected"
+            exit 1
+          fi
+          COUNT=$(echo "$OUT" | grep -c "depends on axioms:")
+          echo "Verified theorems audited: $COUNT"
+          test "$COUNT" -ge 10
+      - name: Independent Python certificate verification
+        run: |
+          python3 certificates/verify_all.py
