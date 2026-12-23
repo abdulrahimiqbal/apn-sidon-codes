@@ -32,19 +32,25 @@ abbrev V3 := ZMod 2 × ZMod 2 × ZMod 2
 
 /-- Arithmetic core of the obstruction: no quadruple `(n₀₀, n₀₁, n₁₀, n₁₁)` of counts summing
     to `7` can satisfy `∑ C(n_u, 2) + n_Σ = 7`, where `Σ = ∑_{u : n_u % 2 = 1} u` in `F_2^2`. -/
+private lemma no_valid_fiber_counts_fin :
+    ∀ (a b c d : Fin 8),
+      a.val + b.val + c.val + d.val = 7 →
+      let σ0 : ℕ := (c.val + d.val) % 2
+      let σ1 : ℕ := (b.val + d.val) % 2
+      let nσ : ℕ :=
+        if σ0 = 0 then (if σ1 = 0 then a.val else b.val)
+        else (if σ1 = 0 then c.val else d.val)
+      a.val.choose 2 + b.val.choose 2 + c.val.choose 2 + d.val.choose 2 + nσ ≠ 7 := by
+  decide
+
 lemma no_valid_fiber_counts (n00 n01 n10 n11 : ℕ) (hsum : n00 + n01 + n10 + n11 = 7) :
     let σ0 : ℕ := (n10 + n11) % 2
     let σ1 : ℕ := (n01 + n11) % 2
     let nσ : ℕ :=
       if σ0 = 0 then (if σ1 = 0 then n00 else n01)
       else (if σ1 = 0 then n10 else n11)
-    n00.choose 2 + n01.choose 2 + n10.choose 2 + n11.choose 2 + nσ ≠ 7 := by
-  have hle0 : n00 ≤ 7 := by omega
-  have hle1 : n01 ≤ 7 := by omega
-  have hle2 : n10 ≤ 7 := by omega
-  have hle3 : n11 ≤ 7 := by omega
-  interval_cases n00 <;> interval_cases n01 <;> interval_cases n10 <;> interval_cases n11 <;>
-    simp_all [Nat.choose]
+    n00.choose 2 + n01.choose 2 + n10.choose 2 + n11.choose 2 + nσ ≠ 7 :=
+  no_valid_fiber_counts_fin ⟨n00, by omega⟩ ⟨n01, by omega⟩ ⟨n10, by omega⟩ ⟨n11, by omega⟩ hsum
 
 /-- **Theorem 3 (Dim-5 Subspace Obstruction):**
     No function `f : V3 → V2` gives a 7-point Sidon set `{(x, f x) : x ∈ V3 \ {0}} ⊂ V3 × V2`
@@ -55,10 +61,9 @@ theorem no_sidon7_avoid_2subspace (f : V3 → V2)
       x₁ ≠ x₂ → x₁ ≠ x₃ → x₁ ≠ x₄ → x₂ ≠ x₃ → x₂ ≠ x₄ → x₃ ≠ x₄ →
       x₁ + x₂ = x₃ + x₄ → f x₁ + f x₂ ≠ f x₃ + f x₄) :
     False := by
-  classical
   let nz : Finset V3 := Finset.univ.erase 0
   have hnz_card : nz.card = 7 := by decide
-  let Σ : V2 := ∑ x ∈ nz, f x
+  let totalSum : V2 := ∑ x ∈ nz, f x
   let count (u : V2) : ℕ := (nz.filter (fun x => f x = u)).card
   -- Step 1: Total count = 7
   have htot : count (0, 0) + count (0, 1) + count (1, 0) + count (1, 1) = 7 := by
@@ -76,8 +81,8 @@ theorem no_sidon7_avoid_2subspace (f : V3 → V2)
       rw [this]
       simp [add_assoc]
     omega
-  -- Step 2: Compute Σ from the parities of counts!
-  have hΣ_eq : Σ = (⟨(count (1, 0) + count (1, 1)) % 2⟩, ⟨(count (0, 1) + count (1, 1)) % 2⟩) := by
+  -- Step 2: Compute totalSum from the parities of counts!
+  have hΣ_eq : totalSum = (⟨(count (1, 0) + count (1, 1)) % 2⟩, ⟨(count (0, 1) + count (1, 1)) % 2⟩) := by
     -- In ZMod 2, ∑ x ∈ nz, (f x).1 = (nz.filter (fun x => (f x).1 = 1)).card (cast to ZMod 2)
     have hsum_zmod2 : ∀ (g : V3 → ZMod 2),
         (∑ x ∈ nz, g x) = ((nz.filter (fun x => g x = 1)).card : ZMod 2) := by
@@ -181,7 +186,7 @@ theorem no_sidon7_avoid_2subspace (f : V3 → V2)
   -- Hence 0 appears among the 3 pair values iff Σ + f d ≠ 0 iff f d ≠ Σ!
   -- So each d ∈ nz contributes 2 ordered pairs iff f d ≠ Σ, and 0 pairs iff f d = Σ!
   have hfiber_d : ∀ d ∈ nz,
-      (eqPairs.filter (fun p => p.1 + p.2 = d)).card = if f d = Σ then 0 else 2 := by
+      (eqPairs.filter (fun p => p.1 + p.2 = d)).card = if f d = totalSum then 0 else 2 := by
     intro d hd
     have hd0 : d ≠ 0 := (Finset.mem_erase.mp hd).1
     let rem : Finset V3 := nz.erase d
@@ -261,7 +266,7 @@ theorem no_sidon7_avoid_2subspace (f : V3 → V2)
     -- Wait: ∑_{x ∈ rem} f x = Σ + f d. On the other hand, summing g(x) over ONE element per pair gives ∑_{v ∈ rem.image g} v,
     -- which equals ∑_{x ∈ rem} f x = Σ + f d!!
     -- Since the sum of all 4 elements of V2 is 0, the UNIQUE element missing from rem.image g is ∑_{v ∈ rem.image g} v = Σ + f d!
-    have hsum_img : ∑ v ∈ rem.image g, v = Σ + f d := by
+    have hsum_img : ∑ v ∈ rem.image g, v = totalSum + f d := by
       -- Prove via: for each v ∈ rem.image g, picking x with g x = v gives f x + f (x + d) = v,
       -- i.e. ∑_{y ∈ fiber v} f y = v!
       have hfib_sum : ∀ v ∈ rem.image g, ∑ y ∈ rem.filter (fun y => g y = v), f y = v := by
@@ -290,7 +295,7 @@ theorem no_sidon7_avoid_2subspace (f : V3 → V2)
               exact ⟨fun ⟨_, _, hx, _⟩ => hx, fun hx => ⟨g x, ⟨x, hx, rfl⟩, hx, rfl⟩⟩
             · intro u _ v _ huv; rw [Finset.disjoint_left]; intro x hx1 hx2
               exact huv ((Finset.mem_filter.mp hx1).2.symm.trans (Finset.mem_filter.mp hx2).2)
-        _ = Σ + f d := by
+        _ = totalSum + f d := by
             have hadd := Finset.add_sum_erase nz f hd
             -- f d + ∑_{y ∈ rem} f y = Σ => ∑_{y ∈ rem} f y = Σ + f d
             have h' := congrArg (f d + ·) hadd
@@ -298,17 +303,17 @@ theorem no_sidon7_avoid_2subspace (f : V3 → V2)
             rw [← add_assoc, h2fd, zero_add, add_comm] at h'
             exact h'
     -- Sum of all 4 elements of V2 is 0; rem.image g has 3 elements, so the unique missing element is Σ + f d!
-    have hmiss : (0 : V2) ∉ rem.image g ↔ f d = Σ := by
+    have hmiss : (0 : V2) ∉ rem.image g ↔ f d = totalSum := by
       have hall0 : ∑ v : V2, v = 0 := by decide
       have hcompl_card : (Finset.univ \ rem.image g).card = 1 := by
         rw [Finset.card_sdiff (Finset.subset_univ _), show (Finset.univ : Finset V2).card = 4 by decide, himg_card]
       rcases Finset.card_eq_one.mp hcompl_card with ⟨m, hm⟩
-      have hm_eq : m = Σ + f d := by
+      have hm_eq : m = totalSum + f d := by
         have hsplit := Finset.sum_sdiff (s₁ := rem.image g) (s₂ := Finset.univ) (f := id) (Finset.subset_univ _)
         simp only [id] at hsplit
         rw [hm, Finset.sum_singleton, hsum_img, hall0] at hsplit
-        have := congrArg (· + (Σ + f d)) hsplit
-        have h2s : (Σ + f d) + (Σ + f d) = 0 := by ext <;> exact CharTwo.add_self_eq_zero _
+        have := congrArg (· + (totalSum + f d)) hsplit
+        have h2s : (totalSum + f d) + (totalSum + f d) = 0 := by ext <;> exact CharTwo.add_self_eq_zero _
         rw [add_assoc, h2s, add_zero, zero_add] at this
         exact this
       have h0_iff : (0 : V2) ∉ rem.image g ↔ (0 : V2) = m := by
@@ -371,7 +376,7 @@ theorem no_sidon7_avoid_2subspace (f : V3 → V2)
         refine ⟨⟨⟨hx.1.2, hxd_mem⟩, hne, hfeq⟩, ?_⟩
         rw [← add_assoc, CharTwo.add_self_eq_zero, zero_add]
     rw [hbij]
-    by_cases hfd : f d = Σ
+    by_cases hfd : f d = totalSum
     · simp only [hfd, ↓reduceIte]
       have h0not : (0 : V2) ∉ rem.image g := hmiss.mpr hfd
       rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
@@ -382,7 +387,7 @@ theorem no_sidon7_avoid_2subspace (f : V3 → V2)
         by_contra hn; exact hfd (hmiss.mp hn)
       exact hfiber_g 0 h0in
   -- Sum hfiber_d over all d ∈ nz!
-  have hcount_B : eqPairs.card = 2 * (7 - count Σ) := by
+  have hcount_B : eqPairs.card = 2 * (7 - count totalSum) := by
     have hpart : eqPairs.card = ∑ d ∈ nz, (eqPairs.filter (fun p => p.1 + p.2 = d)).card := by
       rw [← Finset.card_biUnion]
       · congr 1; ext ⟨x, y⟩
@@ -398,22 +403,20 @@ theorem no_sidon7_avoid_2subspace (f : V3 → V2)
     rw [hpart, Finset.sum_congr rfl (fun d hd => hfiber_d d hd)]
     rw [Finset.sum_ite, Finset.sum_const_zero, zero_add, Finset.sum_const, smul_eq_mul, mul_comm]
     congr 1
-    have hcompl : (nz.filter (fun d => ¬ f d = Σ)).card + (nz.filter (fun d => f d = Σ)).card = nz.card :=
-      Finset.filter_card_add_filter_neg_card_eq_card (s := nz) (p := fun d => f d = Σ) |>.symm.trans
-        (by rw [add_comm]) |>.symm |> fun _ => by
-          have := Finset.filter_card_add_filter_neg_card_eq_card (s := nz) (p := fun d => f d = Σ)
-          omega
-    change (nz.filter (fun d => ¬ f d = Σ)).card = 7 - (nz.filter (fun d => f d = Σ)).card
+    have hcompl : (nz.filter (fun d => ¬ f d = totalSum)).card + (nz.filter (fun d => f d = totalSum)).card = nz.card := by
+      have := Finset.filter_card_add_filter_neg_card_eq_card (s := nz) (p := fun d => f d = totalSum)
+      omega
+    change (nz.filter (fun d => ¬ f d = totalSum)).card = 7 - (nz.filter (fun d => f d = totalSum)).card
     omega
   -- Combine hcount_A and hcount_B with no_valid_fiber_counts!
-  have hle_Σ : count Σ ≤ 7 := by
+  have hle_Σ : count totalSum ≤ 7 := by
     rw [← hnz_card]; exact Finset.card_filter_le _ _
   have heq_7 : count (0, 0).choose 2 + count (0, 1).choose 2
-      + count (1, 0).choose 2 + count (1, 1).choose 2 + count Σ = 7 := by
+      + count (1, 0).choose 2 + count (1, 1).choose 2 + count totalSum = 7 := by
     omega
   have hno := no_valid_fiber_counts (count (0, 0)) (count (0, 1)) (count (1, 0)) (count (1, 1)) htot
-  -- Match count Σ with the conditional expression in no_valid_fiber_counts via hΣ_eq!
-  have hmatch : count Σ =
+  -- Match count totalSum with the conditional expression in no_valid_fiber_counts via hΣ_eq!
+  have hmatch : count totalSum =
       if (count (1, 0) + count (1, 1)) % 2 = 0 then
         (if (count (0, 1) + count (1, 1)) % 2 = 0 then count (0, 0) else count (0, 1))
       else

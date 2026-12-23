@@ -28,9 +28,9 @@ lemma pow_two_odd_mod_three (k : ℕ) : 2 ^ (2 * k + 1) % 3 = 2 := by
 /-- Every finite field of cardinality `2^h` with `h` odd satisfies `NoCubeRoot K`. -/
 lemma noCubeRoot_of_card_two_pow_odd (K : Type*) [Field K] [Fintype K] [CharP K 2]
     {h : ℕ} (hodd : Odd h) (hcard : Fintype.card K = 2 ^ h) : NoCubeRoot K := by
+  classical
   constructor
   intro w hw
-  have h2 : (2 : K) = 0 := CharP.cast_eq_zero K 2
   have hw0 : w ≠ 0 := by
     intro h0
     subst h0
@@ -169,8 +169,8 @@ lemma omega_sq : (omega : QuadExt K) ^ 2 = omegaSq := by
 
 lemma omega_cube_char2 [CharP K 2] : (omega : QuadExt K) ^ 3 = 1 := by
   ext
-  · simp [pow_succ, pow_two, omega]
-  · simp [pow_succ, pow_two, omega, CharTwo.add_self_eq_zero]
+  · simp [pow_succ, omega]
+  · simp [pow_succ, omega, CharTwo.add_self_eq_zero]
 
 lemma omegaSq_cube_char2 [CharP K 2] : (omegaSq : QuadExt K) ^ 3 = 1 := by
   rw [← omega_sq]
@@ -216,6 +216,7 @@ def equivProd : QuadExt K ≃ K × K where
 instance [Fintype K] : Fintype (QuadExt K) :=
   Fintype.ofEquiv (K × K) equivProd.symm
 
+omit [CommRing K] in
 lemma card_eq [Fintype K] : Fintype.card (QuadExt K) = (Fintype.card K) ^ 2 := by
   rw [Fintype.card_congr equivProd, Fintype.card_prod, pow_two]
 
@@ -232,12 +233,12 @@ lemma norm_ne_zero {a : QuadExt K} (ha : a ≠ 0) : norm a ≠ 0 := by
   intro h0
   by_cases him : a.im = 0
   · have hre : a.re ^ 2 = 0 := by simpa [norm, him] using h0
-    have hre0 : a.re = 0 := pow_eq_zero hre
+    have hre0 : a.re = 0 := sq_eq_zero_iff.mp hre
     exact ha (by ext <;> assumption)
-  · have hroot : (a.re / a.im) ^ 2 + (a.re / a.im) + 1 = 0 := by
+  · have h0' : a.re ^ 2 + a.re * a.im + a.im ^ 2 = 0 := h0
+    have hroot : (a.re / a.im) ^ 2 + (a.re / a.im) + 1 = 0 := by
       have hdiv : (a.re ^ 2 + a.re * a.im + a.im ^ 2) / a.im ^ 2 = 0 := by
-        rw [h0, zero_div]
-      have him2 : a.im ^ 2 ≠ 0 := pow_ne_zero 2 him
+        rw [h0', zero_div]
       rw [← hdiv]
       field_simp [him]
     exact NoCubeRoot.no_root (a.re / a.im) hroot
@@ -268,12 +269,25 @@ noncomputable instance : Field (QuadExt K) where
       have hnum : a.re * (a.im * (norm a)⁻¹) + a.im * ((a.re + a.im) * (norm a)⁻¹) +
           a.im * (a.im * (norm a)⁻¹) = (2 : K) * (a.re * a.im + a.im ^ 2) * (norm a)⁻¹ := by
         ring
-      rw [hnum, CharP.cast_eq_zero K 2, zero_mul, zero_mul]
+      have h2 : (2 : K) = 0 := by simpa using CharP.cast_eq_zero K 2
+      rw [hnum, h2, zero_mul, zero_mul]
   nnqsmul := _
   qsmul := _
 
+/-- Explicit `ZMod 2`-module structure on any additive group of exponent `2`. -/
+def zmod2Module (A : Type*) [AddCommGroup A] (h2 : ∀ a : A, a + a = 0) : Module (ZMod 2) A where
+  smul c a := if c = 0 then 0 else a
+  one_smul a := by simp
+  mul_smul c d a := by fin_cases c <;> fin_cases d <;> simp
+  smul_zero c := by fin_cases c <;> simp
+  smul_add c a b := by fin_cases c <;> simp
+  add_smul c d a := by
+    fin_cases c <;> fin_cases d <;> simp [h2]
+  zero_smul a := by simp
+
 /-- `QuadExt K` is a `ZMod 2`-module (vector space over `F_2`). -/
-instance : Module (ZMod 2) (QuadExt K) := Module.ofCharTwo (QuadExt K)
+instance : Module (ZMod 2) (QuadExt K) :=
+  zmod2Module (QuadExt K) (fun a => CharTwo.add_self_eq_zero a)
 
 end Field
 

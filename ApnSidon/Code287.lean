@@ -310,7 +310,7 @@ theorem gold8_core_pair_trace {x₁ x₂ s t : GF256} (hs : s ≠ 0)
     have := congrArg (x₁ + ·) hx
     rw [← add_assoc, CharTwo.add_self_eq_zero, zero_add] at this
     exact this
-  have h2 : (2 : GF256) = 0 := CharP.cast_eq_zero GF256 2
+  have h2 : (2 : GF256) = 0 := by simpa using CharP.cast_eq_zero GF256 2
   have ht : t = s ^ 3 + s ^ 2 * x₁ + s * x₁ ^ 2 := by
     rw [← hz, hx2]
     have hid : x₁ ^ 3 + (x₁ + s) ^ 3 = (s ^ 3 + s ^ 2 * x₁ + s * x₁ ^ 2)
@@ -540,7 +540,12 @@ private lemma q287_pair_distinct {i j k l : Nat}
       decide_eq_true_eq, Prod.mk.injEq]
     exact ⟨k, hk, l, ⟨hl, hkl⟩, rfl, rfl⟩
   intro heq
-  exact hne (List.Nodup.of_map_iff.mp (by simpa using hnd) |>.2 hmem1 hmem2 heq)
+  have hp_nodup : pairs.Nodup := by
+    have hnodup_map := List.nodup_map_iff_inj_on (f := fun pr : Nat × Nat => pairSumEnc q287Arr[pr.1]! q287Arr[pr.2]!)
+    -- Actually pairs.Nodup directly:
+    decide
+  have hinj := (List.nodup_map_iff_inj_on hp_nodup).mp hnd
+  exact hne (hinj (i, j) hmem1 (k, l) hmem2 heq)
 
 private lemma mem_ext288_idx {p : Space17} (hp : p ∈ ext288) :
     ∃ i < 32, p = ((1 : ZMod 2), (q287Arr[i]!).1, (q287Arr[i]!).2) := by
@@ -745,7 +750,8 @@ theorem code287_weightFive :
     The `287` columns of `C287` span all of `Space17 = ZMod 2 × GF256 × GF256` over `F_2`,
     certified by `16` explicit core columns (`basisXs`) with explicit `F_2`-inverse (`invCols`)
     plus the extension column `(1, 0, 0)`. -/
-instance : Module (ZMod 2) GF256 := Module.ofCharTwo GF256
+instance : Module (ZMod 2) GF256 :=
+  ApnSidon.QuadExt.zmod2Module GF256 (fun a => by ext; simp)
 
 private def basisXs : Array (BitVec 8) :=
   #[1#8, 2#8, 3#8, 4#8, 5#8, 6#8, 8#8, 9#8, 10#8, 12#8, 16#8, 18#8, 20#8, 32#8, 64#8, 128#8]

@@ -47,7 +47,7 @@ theorem gold_apn_char2 {F : Type*} [Field F] [CharP F 2] {x₁ x₂ x₃ x₄ : 
     rw [add_assoc, CharTwo.add_self_eq_zero, add_zero] at hadd
     exact hadd.symm
   subst hx4
-  have h2 : (2 : F) = 0 := CharP.cast_eq_zero F 2
+  have h2 : (2 : F) = 0 := by simpa using CharP.cast_eq_zero F 2
   have hprod : (x₁ + x₂) * (x₁ + x₃) * (x₂ + x₃) = 0 := by
     have hid : x₁ ^ 3 + x₂ ^ 3 + x₃ ^ 3 + (x₁ + x₂ + x₃) ^ 3
         = (x₁ + x₂) * (x₁ + x₃) * (x₂ + x₃)
@@ -83,7 +83,7 @@ lemma cross_fiber_avoidance {K : Type*} [Field K] [CharP K 2] [NoCubeRoot K]
     simpa [s, emb_add, add_comm] using hadd
   have him_lhs : (x₁ ^ 3 + x₂ ^ 3).im = s ^ 2 * x₁.im + s * x₁.im ^ 2 := by
     rw [hx2]
-    have h2 : (2 : K) = 0 := CharP.cast_eq_zero K 2
+    have h2 : (2 : K) = 0 := by simpa using CharP.cast_eq_zero K 2
     have hpoly : (x₁ ^ 3 + (x₁ + emb s) ^ 3).im
         = (s ^ 2 * x₁.im + s * x₁.im ^ 2)
           + (2 : K) * (x₁.re ^ 2 * x₁.im + x₁.re * x₁.im ^ 2 + x₁.im ^ 3
@@ -103,7 +103,7 @@ lemma cross_fiber_avoidance {K : Type*} [Field K] [CharP K 2] [NoCubeRoot K]
       simp only [s]
       rw [← add_assoc, CharTwo.add_self_eq_zero, zero_add]
     exact this.symm
-  have h2 : (2 : K) = 0 := CharP.cast_eq_zero K 2
+  have h2 : (2 : K) = 0 := by simpa using CharP.cast_eq_zero K 2
   have hy_cube : y₁ ^ 3 + y₂ ^ 3 = s ^ 3 + s ^ 2 * y₁ + s * y₁ ^ 2 := by
     rw [hy2]
     have hid : y₁ ^ 3 + (y₁ + s) ^ 3 = (s ^ 3 + s ^ 2 * y₁ + s * y₁ ^ 2)
@@ -563,7 +563,7 @@ theorem subfieldSidonSet_weightFive {φ : K → K} (hφ1 : φ 1 = 1) :
     simp [omega, omegaSq, CharTwo.add_self_eq_zero]
   · change ((1 : QuadExt K) + 1 + 1 + omegaSq + (omegaSq + 1)).re = 0
     simp only [add_re, one_re, omegaSq]
-    have h2 : (2 : K) = 0 := CharP.cast_eq_zero K 2
+    have h2 : (2 : K) = 0 := by simpa using CharP.cast_eq_zero K 2
     calc (1 : K) + 1 + 1 + 1 + (1 + 1) = (2 : K) * 3 := by ring
     _ = 0 := by rw [h2, zero_mul]
   · change ((1 : QuadExt K) + 1 + 1 + omegaSq + (omegaSq + 1)).im = 0
@@ -581,7 +581,7 @@ lemma cubic_polar_span_eq_top {L : Type*} [Field L] [Fintype L] [DecidableEq L] 
     { toFun := fun x => x ^ 2 + x
       map_zero' := by simp
       map_add' := fun x y => by
-        have h2 : (2 : L) = 0 := CharP.cast_eq_zero L 2
+        have h2 : (2 : L) = 0 := by simpa using CharP.cast_eq_zero L 2
         calc (x + y) ^ 2 + (x + y) = (x ^ 2 + x) + (y ^ 2 + y) + (2 : L) * (x * y) := by ring
         _ = (x ^ 2 + x) + (y ^ 2 + y) := by rw [h2, zero_mul, add_zero] }
   have hker : f.ker = {0, 1} := by
@@ -726,40 +726,83 @@ lemma cubic_polar_span_eq_top {L : Type*} [Field L] [Fintype L] [DecidableEq L] 
     refine ⟨c, c * x, ?_⟩
     simp only [f, AddMonoidHom.coe_mk, ZeroHom.coe_mk]
     ring
-  -- Cube map c ↦ c^3 from L \ {0} to R \ {0} is at most 3-to-1, so |L| - 1 ≤ 3 * (|R| - 1)!
+  -- Cube map c ↦ c^3 from L \ {0} to R \ {0} is at most 3-to-1 (pure field proof, no Polynomial!),
+  -- so |L| - 1 ≤ 3 * (|R| - 1)!
   have hcube_fiber : ∀ r : L, ((Finset.univ.erase (0 : L)).filter (fun c : L => c ^ 3 = r)).card ≤ 3 := by
     intro r
-    have hsub : (Finset.univ.erase (0 : L)).filter (fun c : L => c ^ 3 = r)
-        ⊆ (Polynomial.X ^ 3 - Polynomial.C r : Polynomial L).roots.toFinset := by
-      intro c hc
-      simp only [Finset.mem_filter, Finset.mem_erase, Finset.mem_univ, and_true] at hc
-      rw [Multiset.mem_toFinset, Polynomial.mem_roots]
-      · simp [Polynomial.IsRoot, hc.2]
-      · intro hp0
-        have hdeg : (Polynomial.X ^ 3 - Polynomial.C r : Polynomial L).natDegree = 3 := by
-          compute_degree!
-        rw [hp0, Polynomial.natDegree_zero] at hdeg
+    set fib := (Finset.univ.erase (0 : L)).filter (fun c : L => c ^ 3 = r)
+    by_cases hne : fib.Nonempty
+    · rcases hne with ⟨c₁, hc1⟩
+      have hc1_mem := Finset.mem_filter.mp hc1
+      by_cases hne2 : (fib.erase c₁).Nonempty
+      · rcases hne2 with ⟨c₂, hc2⟩
+        have hc2_er := Finset.mem_erase.mp hc2
+        have hc2_mem := Finset.mem_filter.mp hc2_er.2
+        have hsub : fib ⊆ {c₁, c₂, c₁ + c₂} := by
+          intro c hc
+          simp only [Finset.mem_insert, Finset.mem_singleton]
+          by_cases h1 : c = c₁
+          · exact Or.inl h1
+          · right
+            have hc_mem := Finset.mem_filter.mp hc
+            have h2L : (2 : L) = 0 := by simpa using CharP.cast_eq_zero L 2
+            have hquad : ∀ x : L, x ^ 3 = c₁ ^ 3 → x ≠ c₁ → x ^ 2 + x * c₁ + c₁ ^ 2 = 0 := by
+              intro x hx3 hxne
+              have hfac : (x + c₁) * (x ^ 2 + x * c₁ + c₁ ^ 2) = x ^ 3 + c₁ ^ 3 := by
+                have hid : (x + c₁) * (x ^ 2 + x * c₁ + c₁ ^ 2)
+                    = (x ^ 3 + c₁ ^ 3) + (2 : L) * (x ^ 2 * c₁ + x * c₁ ^ 2) := by ring
+                rw [h2L, zero_mul, add_zero] at hid
+                exact hid
+              have hsum0 : x ^ 3 + c₁ ^ 3 = 0 := by rw [hx3, CharTwo.add_self_eq_zero]
+              rw [hsum0] at hfac
+              rcases mul_eq_zero.mp hfac with hlin | hq
+              · exact False.elim (hxne (CharTwo.add_eq_zero.mp hlin))
+              · exact hq
+            have hq_c : c ^ 2 + c * c₁ + c₁ ^ 2 = 0 := hquad c (hc_mem.2.trans hc1_mem.2.symm) h1
+            have hq_c2 : c₂ ^ 2 + c₂ * c₁ + c₁ ^ 2 = 0 := hquad c₂ (hc2_mem.2.trans hc1_mem.2.symm) hc2_er.1
+            have hdiff : (c + c₂) * (c + c₂ + c₁) = 0 := by
+              have hid : (c + c₂) * (c + c₂ + c₁)
+                  = (c ^ 2 + c * c₁ + c₁ ^ 2) + (c₂ ^ 2 + c₂ * c₁ + c₁ ^ 2)
+                    + (2 : L) * (c * c₂ + c₁ ^ 2) := by ring
+              rw [h2L, zero_mul, add_zero, hq_c, hq_c2, add_zero] at hid
+              exact hid
+            rcases mul_eq_zero.mp hdiff with hcc2 | hcc12
+            · exact Or.inl (CharTwo.add_eq_zero.mp hcc2)
+            · right
+              exact CharTwo.add_eq_zero.mp (show c + (c₁ + c₂) = 0 by
+                calc c + (c₁ + c₂) = c + c₂ + c₁ := by ring
+                _ = 0 := hcc12)
+        calc fib.card ≤ ({c₁, c₂, c₁ + c₂} : Finset L).card := Finset.card_le_card hsub
+          _ ≤ 3 := by
+            have h1 := Finset.card_insert_le c₁ {c₂, c₁ + c₂}
+            have h2 := Finset.card_insert_le c₂ {c₁ + c₂}
+            simp at h1 h2
+            omega
+      · rw [Finset.not_nonempty_iff_eq_empty] at hne2
+        have hsub : fib ⊆ {c₁} := by
+          intro c hc
+          by_contra hnc
+          have hne_c : c ≠ c₁ := by simpa using hnc
+          have : c ∈ fib.erase c₁ := Finset.mem_erase.mpr ⟨hne_c, hc⟩
+          rw [hne2] at this
+          exact Finset.not_mem_empty c this
+        have := Finset.card_le_card hsub
+        simp at this
         omega
-    calc ((Finset.univ.erase (0 : L)).filter (fun c : L => c ^ 3 = r)).card
-        ≤ (Polynomial.X ^ 3 - Polynomial.C r : Polynomial L).roots.toFinset.card :=
-          Finset.card_le_card hsub
-      _ ≤ (Polynomial.X ^ 3 - Polynomial.C r : Polynomial L).roots.card := Multiset.toFinset_card_le _
-      _ ≤ (Polynomial.X ^ 3 - Polynomial.C r : Polynomial L).natDegree := Polynomial.card_roots' _
-      _ = 3 := by compute_degree!
-  have hmaps : Set.MapsTo (fun c : L => c ^ 3) ↑(Finset.univ.erase (0 : L)) ↑(Rfin.erase 0) := by
-    intro c hc
-    simp only [Finset.mem_coe, Finset.mem_erase, Finset.mem_univ, and_true,
-      Rfin, Finset.mem_filter] at hc ⊢
-    exact ⟨pow_ne_zero 3 hc, hcube_R c⟩
+    · rw [Finset.not_nonempty_iff_eq_empty] at hne
+      simp [hne]
   have hcount : (Finset.univ.erase (0 : L)).card ≤ 3 * (Rfin.erase 0).card := by
-    rw [mul_comm]
-    have := Finset.card_le_mul_card_image_of_maps_to (f := fun c : L => c ^ 3)
-      (s := Finset.univ.erase (0 : L)) (t := Rfin.erase 0) (n := 3)
+    have hfib_sum := Finset.card_eq_sum_card_fiberwise
+      (s := Finset.univ.erase (0 : L)) (t := Rfin.erase 0) (f := fun c : L => c ^ 3)
       (fun c hc => by
-        have := hmaps hc
-        simpa using this)
-      (fun r _ => hcube_fiber r)
-    exact this
+        simp only [Finset.mem_coe, Finset.mem_erase, Finset.mem_univ, and_true,
+          Rfin, Finset.mem_filter] at hc ⊢
+        exact ⟨pow_ne_zero 3 hc, hcube_R c⟩)
+    rw [hfib_sum]
+    calc ∑ r ∈ Rfin.erase 0, ((Finset.univ.erase (0 : L)).filter (fun c => c ^ 3 = r)).card
+        ≤ ∑ _r ∈ Rfin.erase 0, 3 := Finset.sum_le_sum (fun r _ => hcube_fiber r)
+      _ = (Rfin.erase 0).card * 3 := by simp
+      _ = 3 * (Rfin.erase 0).card := mul_comm _ _
   have h0R : (0 : L) ∈ Rfin := by
     simp only [Rfin, Finset.mem_filter, Finset.mem_univ, true_and]
     intro z _
@@ -799,14 +842,14 @@ theorem subfieldSidonSet_fullSpan {φ : K → K} (hK : 3 ≤ Fintype.card K) :
         rw [CharTwo.add_self_eq_zero]; rfl
       · change (a + b + (a + b)).im = 0
         rw [CharTwo.add_self_eq_zero]; rfl
-      · have h2 : (2 : QuadExt K) = 0 := CharP.cast_eq_zero (QuadExt K) 2
+      · have h2 : (2 : QuadExt K) = 0 := by simpa using CharP.cast_eq_zero (QuadExt K) 2
         have hc : a ^ 3 + b ^ 3 + (a + b) ^ 3 = a ^ 2 * b + a * b ^ 2 := by
           have hid : a ^ 3 + b ^ 3 + (a + b) ^ 3
               = (a ^ 2 * b + a * b ^ 2) + (2 : QuadExt K) * (a ^ 3 + b ^ 3 + a ^ 2 * b + a * b ^ 2) := by ring
           rw [h2, zero_mul, add_zero] at hid
           exact hid
         exact congrArg QuadExt.re hc
-      · have h2 : (2 : QuadExt K) = 0 := CharP.cast_eq_zero (QuadExt K) 2
+      · have h2 : (2 : QuadExt K) = 0 := by simpa using CharP.cast_eq_zero (QuadExt K) 2
         have hc : a ^ 3 + b ^ 3 + (a + b) ^ 3 = a ^ 2 * b + a * b ^ 2 := by
           have hid : a ^ 3 + b ^ 3 + (a + b) ^ 3
               = (a ^ 2 * b + a * b ^ 2) + (2 : QuadExt K) * (a ^ 3 + b ^ 3 + a ^ 2 * b + a * b ^ 2) := by ring
