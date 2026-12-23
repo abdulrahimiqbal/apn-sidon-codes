@@ -82,7 +82,9 @@ theorem no_sidon7_avoid_2subspace (f : V3 → V2)
       simp [add_assoc]
     omega
   -- Step 2: Compute totalSum from the parities of counts!
-  have htotal_eq : totalSum = (⟨(count (1, 0) + count (1, 1)) % 2⟩, ⟨(count (0, 1) + count (1, 1)) % 2⟩) := by
+  have htotal_eq : totalSum =
+      ((((count (1, 0) + count (1, 1)) % 2 : ℕ) : ZMod 2),
+       (((count (0, 1) + count (1, 1)) % 2 : ℕ) : ZMod 2)) := by
     -- In ZMod 2, ∑ x ∈ nz, (f x).1 = (nz.filter (fun x => (f x).1 = 1)).card (cast to ZMod 2)
     have hsum_zmod2 : ∀ (g : V3 → ZMod 2),
         (∑ x ∈ nz, g x) = ((nz.filter (fun x => g x = 1)).card : ZMod 2) := by
@@ -92,9 +94,10 @@ theorem no_sidon7_avoid_2subspace (f : V3 → V2)
         apply Finset.sum_eq_zero
         intro x hx
         have hne : g x ≠ 1 := (Finset.mem_filter.mp hx).2
-        fin_cases hgx : g x
-        · rfl
-        · exact False.elim (hne hgx)
+        have h01 : ∀ z : ZMod 2, z = 0 ∨ z = 1 := by decide
+        rcases h01 (g x) with hgx0 | hgx1
+        · exact hgx0
+        · exact False.elim (hne hgx1)
       have h1 : ∑ x ∈ nz.filter (fun x => g x = 1), g x = ((nz.filter (fun x => g x = 1)).card : ZMod 2) := by
         calc ∑ x ∈ nz.filter (fun x => g x = 1), g x
             = ∑ _x ∈ nz.filter (fun x => g x = 1), (1 : ZMod 2) :=
