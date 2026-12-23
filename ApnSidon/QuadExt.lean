@@ -76,6 +76,7 @@ lemma noCubeRoot_of_card_two_pow_odd (K : Type*) [Field K] [Fintype K] [CharP K 
     rw [Fintype.card_units, hcard]
   rw [hcard_units] at hdvd_card
   rcases hodd with ⟨k, rfl⟩
+  rcases hdvd_card with ⟨q, hq⟩
   have hmod : 2 ^ (2 * k + 1) % 3 = 2 := pow_two_odd_mod_three k
   have hpos : 1 ≤ 2 ^ (2 * k + 1) := Nat.one_le_two_pow
   omega
@@ -229,6 +230,7 @@ variable {K : Type*} [Field K] [CharP K 2] [NoCubeRoot K]
 /-- Quadratic norm `a.re^2 + a.re * a.im + a.im^2` on `QuadExt K` in characteristic 2. -/
 def norm (a : QuadExt K) : K := a.re ^ 2 + a.re * a.im + a.im ^ 2
 
+omit [CharP K 2] in
 lemma norm_ne_zero {a : QuadExt K} (ha : a ≠ 0) : norm a ≠ 0 := by
   intro h0
   by_cases him : a.im = 0
@@ -275,18 +277,32 @@ noncomputable instance : Field (QuadExt K) where
   qsmul := _
 
 /-- Explicit `ZMod 2`-module structure on any additive group of exponent `2`. -/
+@[instance_reducible]
 def zmod2Module (A : Type*) [AddCommGroup A] (h2 : ∀ a : A, a + a = 0) : Module (ZMod 2) A where
   smul c a := if c = 0 then 0 else a
-  one_smul a := by simp
-  mul_smul c d a := by fin_cases c <;> fin_cases d <;> simp
-  smul_zero c := by fin_cases c <;> simp
-  smul_add c a b := by fin_cases c <;> simp
+  one_smul a := by
+    change (if (1 : ZMod 2) = 0 then (0 : A) else a) = a
+    simp
+  mul_smul c d a := by
+    fin_cases c <;> fin_cases d <;> change (if _ = (0 : ZMod 2) then (0 : A) else _) = _ <;> simp
+  smul_zero c := by
+    fin_cases c <;> change (if _ = (0 : ZMod 2) then (0 : A) else (0 : A)) = 0 <;> simp
+  smul_add c a b := by
+    fin_cases c <;> change (if _ = (0 : ZMod 2) then (0 : A) else _) = _ <;> simp
   add_smul c d a := by
-    fin_cases c <;> fin_cases d <;> simp [h2]
-  zero_smul a := by simp
+    fin_cases c <;> fin_cases d <;>
+      change (if _ = (0 : ZMod 2) then (0 : A) else a) =
+        (if _ = (0 : ZMod 2) then (0 : A) else a) + (if _ = (0 : ZMod 2) then (0 : A) else a)
+    · simp
+    · simp
+    · simp
+    · simp [h2]
+  zero_smul a := by
+    change (if (0 : ZMod 2) = 0 then (0 : A) else a) = 0
+    simp
 
 /-- `QuadExt K` is a `ZMod 2`-module (vector space over `F_2`). -/
-instance : Module (ZMod 2) (QuadExt K) :=
+noncomputable instance : Module (ZMod 2) (QuadExt K) :=
   zmod2Module (QuadExt K) (fun a => CharTwo.add_self_eq_zero a)
 
 end Field

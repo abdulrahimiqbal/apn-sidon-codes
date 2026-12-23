@@ -72,7 +72,7 @@ theorem no_sidon7_avoid_2subspace (f : V3 → V2)
       rw [← Finset.card_biUnion]
       · congr 1; ext x; simp
       · intro u _ v _ huv
-        rw [Finset.disjoint_left]
+        simp only [Function.onFun, Finset.disjoint_left]
         intro x hx1 hx2
         simp only [Finset.mem_filter] at hx1 hx2
         exact huv (hx1.2.symm.trans hx2.2)
@@ -82,7 +82,7 @@ theorem no_sidon7_avoid_2subspace (f : V3 → V2)
       simp [add_assoc]
     omega
   -- Step 2: Compute totalSum from the parities of counts!
-  have hΣ_eq : totalSum = (⟨(count (1, 0) + count (1, 1)) % 2⟩, ⟨(count (0, 1) + count (1, 1)) % 2⟩) := by
+  have htotal_eq : totalSum = (⟨(count (1, 0) + count (1, 1)) % 2⟩, ⟨(count (0, 1) + count (1, 1)) % 2⟩) := by
     -- In ZMod 2, ∑ x ∈ nz, (f x).1 = (nz.filter (fun x => (f x).1 = 1)).card (cast to ZMod 2)
     have hsum_zmod2 : ∀ (g : V3 → ZMod 2),
         (∑ x ∈ nz, g x) = ((nz.filter (fun x => g x = 1)).card : ZMod 2) := by
@@ -175,7 +175,7 @@ theorem no_sidon7_avoid_2subspace (f : V3 → V2)
       have huniv : (Finset.univ : Finset V2) = {(0, 0), (0, 1), (1, 0), (1, 1)} := by decide
       rw [huniv]; simp [mul_add, add_assoc]
     · intro u _ v _ huv
-      rw [Finset.disjoint_left]
+      simp only [Function.onFun, Finset.disjoint_left]
       rintro ⟨x, y⟩ hx1 hx2
       simp only [Finset.mem_offDiag, Finset.mem_filter] at hx1 hx2
       exact huv (hx1.1.2.symm.trans hx2.1.2)
@@ -258,7 +258,7 @@ theorem no_sidon7_avoid_2subspace (f : V3 → V2)
           constructor
           · rintro ⟨_, _, hx, _⟩; exact hx
           · intro hx; exact ⟨g x, ⟨x, hx, rfl⟩, hx, rfl⟩
-        · intro u _ v _ huv; rw [Finset.disjoint_left]; intro x hx1 hx2
+        · intro u _ v _ huv; simp only [Function.onFun, Finset.disjoint_left]; intro x hx1 hx2
           exact huv ((Finset.mem_filter.mp hx1).2.symm.trans (Finset.mem_filter.mp hx2).2)
       rw [Finset.sum_congr rfl (fun v hv => hfiber_g v hv), Finset.sum_const, smul_eq_mul, hrem_card] at htot_rem
       omega
@@ -398,7 +398,7 @@ theorem no_sidon7_avoid_2subspace (f : V3 → V2)
           have hnz_d : x + y ∈ nz := Finset.mem_erase.mpr ⟨fun h0 => hne (CharTwo.add_eq_zero.mp h0), Finset.mem_univ _⟩
           exact ⟨x + y, hnz_d, hxy, rfl⟩
         · rintro ⟨_, _, hxy, _⟩; exact hxy
-      · intro u _ v _ huv; rw [Finset.disjoint_left]; intro p hp1 hp2
+      · intro u _ v _ huv; simp only [Function.onFun, Finset.disjoint_left]; intro p hp1 hp2
         exact huv ((Finset.mem_filter.mp hp1).2.symm.trans (Finset.mem_filter.mp hp2).2)
     rw [hpart, Finset.sum_congr rfl (fun d hd => hfiber_d d hd)]
     rw [Finset.sum_ite, Finset.sum_const_zero, zero_add, Finset.sum_const, smul_eq_mul, mul_comm]
@@ -409,19 +409,19 @@ theorem no_sidon7_avoid_2subspace (f : V3 → V2)
     change (nz.filter (fun d => ¬ f d = totalSum)).card = 7 - (nz.filter (fun d => f d = totalSum)).card
     omega
   -- Combine hcount_A and hcount_B with no_valid_fiber_counts!
-  have hle_Σ : count totalSum ≤ 7 := by
+  have hle_total : count totalSum ≤ 7 := by
     rw [← hnz_card]; exact Finset.card_filter_le _ _
   have heq_7 : count (0, 0).choose 2 + count (0, 1).choose 2
       + count (1, 0).choose 2 + count (1, 1).choose 2 + count totalSum = 7 := by
     omega
   have hno := no_valid_fiber_counts (count (0, 0)) (count (0, 1)) (count (1, 0)) (count (1, 1)) htot
-  -- Match count totalSum with the conditional expression in no_valid_fiber_counts via hΣ_eq!
+  -- Match count totalSum with the conditional expression in no_valid_fiber_counts via htotal_eq!
   have hmatch : count totalSum =
       if (count (1, 0) + count (1, 1)) % 2 = 0 then
         (if (count (0, 1) + count (1, 1)) % 2 = 0 then count (0, 0) else count (0, 1))
       else
         (if (count (0, 1) + count (1, 1)) % 2 = 0 then count (1, 0) else count (1, 1)) := by
-    rw [hΣ_eq]
+    rw [htotal_eq]
     have hmod1 : (count (1, 0) + count (1, 1)) % 2 = 0 ∨ (count (1, 0) + count (1, 1)) % 2 = 1 := by omega
     have hmod2 : (count (0, 1) + count (1, 1)) % 2 = 0 ∨ (count (0, 1) + count (1, 1)) % 2 = 1 := by omega
     rcases hmod1 with hm1 | hm1 <;> rcases hmod2 with hm2 | hm2 <;> simp [hm1, hm2]
