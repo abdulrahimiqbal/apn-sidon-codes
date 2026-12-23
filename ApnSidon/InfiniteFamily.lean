@@ -941,8 +941,10 @@ theorem subfieldSidonSet_fullSpan {φ : K → K} (hK : 3 ≤ Fintype.card K) :
   have h01 : e = 0 ∨ e = 1 := (by decide : ∀ c : ZMod 2, c = 0 ∨ c = 1) e
   rcases h01 with rfl | rfl
   · exact hxz
-  · have := S.add_mem he0_mem hxz
-    simpa using this
+  · have h := S.add_mem he0_mem hxz
+    have hEq : ((1 : ZMod 2), (0 : QuadExt K), (0 : QuadExt K)) + ((0 : ZMod 2), x, z) = (1, x, z) := by
+      simp
+    rwa [hEq] at h
 
 end Construction
 

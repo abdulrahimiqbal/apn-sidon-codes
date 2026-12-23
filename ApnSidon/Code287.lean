@@ -851,8 +851,10 @@ theorem code287_fullSpan :
   have h01 : e = 0 ∨ e = 1 := (by decide : ∀ c : ZMod 2, c = 0 ∨ c = 1) e
   rcases h01 with rfl | rfl
   · exact hxz
-  · have := S.add_mem he0_mem hxz
-    simpa using this
+  · have h := S.add_mem he0_mem hxz
+    have hEq : ((1 : ZMod 2), (0 : GF256), (0 : GF256)) + ((0 : ZMod 2), x, z) = (1, x, z) := by
+      simp
+    rwa [hEq] at h
 
 /-- **Theorem 2E (Optimal Distance-6 Parity Extension `[288, 270, 6]_2` & Shortenings):**
     For every `N ≥ 257` (in particular `N = 288`), `∑_{j=0}^3 C(N, j) > 2^{18}`,
