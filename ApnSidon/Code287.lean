@@ -966,28 +966,32 @@ theorem code287_fullSpan :
         (hterm_mem _ 10 (by omega))) (hterm_mem _ 11 (by omega)))
         (hterm_mem _ 12 (by omega))) (hterm_mem _ 13 (by omega)))
         (hterm_mem _ 14 (by omega))) (hterm_mem _ 15 (by omega))
+  have hstd_lo : ∀ i : Nat, i < 8 → stdBasis16 i = ((0 : ZMod 2), (0 : GF256), ⟨1#8 <<< i⟩) := by
+    intro i hi
+    unfold stdBasis16 stdBasisRaw
+    split_ifs
+    · rfl
+    · omega
+  have hstd_hi : ∀ i : Nat, i < 8 → stdBasis16 (i + 8) = ((0 : ZMod 2), ⟨1#8 <<< i⟩, (0 : GF256)) := by
+    intro i hi
+    unfold stdBasis16 stdBasisRaw
+    split_ifs
+    · omega
+    · rw [Nat.add_sub_cancel]; rfl
   have hz_term : ∀ (p : Bool) (i : Nat), i < 8 →
       ((if p then stdBasis16 i else (0 : Space17)).1 = 0) ∧
       ((if p then stdBasis16 i else (0 : Space17)).2.1 = 0) ∧
       ((if p then stdBasis16 i else (0 : Space17)).2.2.val = (if p then 1#8 <<< i else 0#8)) := by
     intro p i hi
-    cases p
-    · exact ⟨rfl, rfl, rfl⟩
-    · dsimp only [stdBasis16, stdBasisRaw]
-      split_ifs
-      · exact ⟨rfl, rfl, rfl⟩
-      · omega
+    rw [hstd_lo i hi]
+    cases p <;> exact ⟨rfl, rfl, rfl⟩
   have hx_term : ∀ (p : Bool) (i : Nat), i < 8 →
       ((if p then stdBasis16 (i + 8) else (0 : Space17)).1 = 0) ∧
       ((if p then stdBasis16 (i + 8) else (0 : Space17)).2.1.val = (if p then 1#8 <<< i else 0#8)) ∧
       ((if p then stdBasis16 (i + 8) else (0 : Space17)).2.2 = 0) := by
     intro p i hi
-    cases p
-    · exact ⟨rfl, rfl, rfl⟩
-    · dsimp only [stdBasis16, stdBasisRaw]
-      split_ifs
-      · omega
-      · exact ⟨rfl, by rw [Nat.add_sub_cancel], rfl⟩
+    rw [hstd_hi i hi]
+    cases p <;> exact ⟨rfl, rfl, rfl⟩
   have hz_mem : ∀ z : GF256, ((0 : ZMod 2), (0 : GF256), z) ∈ S := by
     intro z
     let t := fun i : Nat => if z.val.getLsbD i then stdBasis16 i else 0
