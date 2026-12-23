@@ -469,11 +469,9 @@ theorem subfieldSidonSet_code_d_ge_5 {φ : K → K}
   · intro a ha
     exact (Finset.mem_erase.mp ha).1
   · intro a ha b hb hab hsum
-    have hchar2 : ∀ x : Ambient K, x + x = 0 := fun x => by
-      ext
-      · exact CharTwo.add_self_eq_zero x.1
-      · exact CharTwo.add_self_eq_zero x.2.1
-      · exact CharTwo.add_self_eq_zero x.2.2
+    have hchar2 : ∀ x : Ambient K, x + x = 0 := fun x =>
+      Prod.ext (CharTwo.add_self_eq_zero x.1)
+        (Prod.ext (CharTwo.add_self_eq_zero x.2.1) (CharTwo.add_self_eq_zero x.2.2))
     have hba : a = b := by
       have := congrArg (· + b) hsum
       rw [add_assoc, hchar2 b, add_zero, zero_add] at this
@@ -584,35 +582,57 @@ lemma cubic_polar_span_eq_top {L : Type*} [Field L] [Fintype L] [DecidableEq L] 
         have h2 : (2 : L) = 0 := by simpa using CharP.cast_eq_zero L 2
         calc (x + y) ^ 2 + (x + y) = (x ^ 2 + x) + (y ^ 2 + y) + (2 : L) * (x * y) := by ring
         _ = (x ^ 2 + x) + (y ^ 2 + y) := by rw [h2, zero_mul, add_zero] }
-  have hker : f.ker = {0, 1} := by
-    ext x
-    simp only [AddMonoidHom.mem_ker, f, AddMonoidHom.coe_mk, ZeroHom.coe_mk,
-      Set.mem_insert_iff, Set.mem_singleton_iff]
+  have hker : ∀ x : L, f x = 0 ↔ x = 0 ∨ x = 1 := by
+    intro x
+    simp only [f, AddMonoidHom.coe_mk, ZeroHom.coe_mk]
     have hfac : x ^ 2 + x = x * (x + 1) := by ring
     rw [hfac, mul_eq_zero, CharTwo.add_eq_zero]
-  have hker_card : Fintype.card f.ker = 2 := by
-    have hset : (f.ker : Set L) = ({0, 1} : Set L) := by
-      ext x; simpa using Set.ext_iff.mp hker x
-    have hfin : (Finset.univ.filter (· ∈ f.ker)) = ({0, 1} : Finset L) := by
-      ext x; simp [Set.ext_iff.mp hker x]
-    rw [Fintype.card_of_subtype (Finset.univ.filter (· ∈ f.ker)) (by simp), hfin,
-      Finset.card_pair zero_ne_one]
-  have hrange_card : 2 * Fintype.card f.range = Fintype.card L := by
-    have hlag := AddSubgroup.card_mul_index f.ker
-    have hidx : f.ker.index = Fintype.card f.range := by
-      rw [AddSubgroup.index_eq_card]
-      exact Fintype.card_congr (QuotientAddGroup.quotientKerEquivRange f)
-    rw [hker_card, hidx] at hlag
-    exact hlag
+  let S0 : Finset L := Finset.univ.image f
+  have hS0_mem : ∀ y : L, y ∈ S0 ↔ y ∈ f.range := by
+    intro y
+    simp only [S0, Finset.mem_image, Finset.mem_univ, true_and, AddMonoidHom.mem_range]
+  have hfib2 : ∀ y ∈ S0, (Finset.univ.filter (fun z : L => f z = y)).card = 2 := by
+    intro y hy
+    rcases Finset.mem_image.mp hy with ⟨x, _, rfl⟩
+    have hset : Finset.univ.filter (fun z : L => f z = f x) = {x, x + 1} := by
+      ext z
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Finset.mem_singleton]
+      have heq : f z = f x ↔ f (z + x) = 0 := by
+        rw [map_add, CharTwo.add_eq_zero]
+      rw [heq, hker]
+      constructor
+      · rintro (h0 | h1)
+        · exact Or.inl (CharTwo.add_eq_zero.mp h0)
+        · right
+          have := congrArg (· + x) h1
+          rw [add_assoc, CharTwo.add_self_eq_zero, add_zero, add_comm] at this
+          exact this
+      · rintro (rfl | rfl)
+        · exact Or.inl (CharTwo.add_self_eq_zero x)
+        · right
+          rw [add_comm x 1, add_assoc, CharTwo.add_self_eq_zero, add_zero]
+    rw [hset, Finset.card_pair]
+    intro h
+    have := congrArg (x + ·) h
+    rw [CharTwo.add_self_eq_zero, ← add_assoc, CharTwo.add_self_eq_zero, zero_add] at this
+    exact zero_ne_one this
+  have hrange_card : 2 * S0.card = Fintype.card L := by
+    have hsum := Finset.card_eq_sum_card_fiberwise
+      (s := (Finset.univ : Finset L)) (t := S0) (f := f)
+      (fun x _ => Finset.mem_image.mpr ⟨x, Finset.mem_univ x, rfl⟩)
+    rw [Finset.card_univ, Finset.sum_congr rfl (fun y hy => hfib2 y hy),
+      Finset.sum_const, smul_eq_mul, mul_comm] at hsum
+    exact hsum.symm
   have hle : f.range ≤ H := by
     rintro z ⟨x, rfl⟩
     apply AddSubgroup.subset_closure
     exact ⟨1, x, by simp [f]; ring⟩
   by_contra hne
-  have hH_card_lt : Fintype.card H < Fintype.card L := by
+  let Hfin : Finset L := Finset.univ.filter (· ∈ H)
+  have hH_card_lt : Hfin.card < Fintype.card L := by
     have hsub : (H : Set L) ≠ Set.univ := by
       intro hu; apply hne; ext x; simp [Set.ext_iff.mp hu x]
-    have hlt : (Finset.univ.filter (· ∈ H)).card < (Finset.univ : Finset L).card := by
+    have hlt : Hfin.card < (Finset.univ : Finset L).card := by
       apply Finset.card_lt_card
       rw [Finset.ssubset_iff_subset_ne]
       refine ⟨Finset.subset_univ _, ?_⟩
@@ -620,29 +640,39 @@ lemma cubic_polar_span_eq_top {L : Type*} [Field L] [Fintype L] [DecidableEq L] 
       apply hsub
       ext x
       have := Finset.ext_iff.mp heq x
-      simpa using this
-    simpa [Fintype.card_of_subtype (Finset.univ.filter (· ∈ H)) (by simp)] using hlt
-  have hH_dvd : Fintype.card H ∣ Fintype.card L := AddSubgroup.card_subgroup_dvd_card H
-  have hrange_le_H : Fintype.card f.range ≤ Fintype.card H :=
-    Fintype.card_le_of_injective (fun x => ⟨x.1, hle x.2⟩) (fun a b h => Subtype.ext (congrArg Subtype.val h))
-  have hH_eq_range_card : Fintype.card H = Fintype.card f.range := by
-    rcases hH_dvd with ⟨q, hq⟩
-    have hq_ge2 : 2 ≤ q := by
-      by_contra hlt
-      have hq01 : q = 0 ∨ q = 1 := by omega
-      rcases hq01 with rfl | rfl
-      · simp at hq; omega
-      · simp at hq; omega
-    nlinarith
+      simpa [Hfin] using this
+    simpa [Finset.card_univ] using hlt
   have hH_eq : H = f.range := by
-    have hfin_eq : Finset.univ.filter (· ∈ f.range) = Finset.univ.filter (· ∈ H) := by
-      apply Finset.eq_of_subset_of_card_le
-      · intro x hx; simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx ⊢; exact hle hx
-      · simp only [← Fintype.card_of_subtype _ (fun _ => by simp)]
-        omega
     ext x
-    have := Finset.ext_iff.mp hfin_eq x
-    simpa using this.symm
+    constructor
+    · intro hxH
+      by_contra hxR
+      let S1 : Finset L := S0.image (x + ·)
+      have hS0_sub : S0 ⊆ Hfin := by
+        intro y hy
+        simp only [Hfin, Finset.mem_filter, Finset.mem_univ, true_and]
+        exact hle ((hS0_mem y).mp hy)
+      have hS1_sub : S1 ⊆ Hfin := by
+        intro y hy
+        rcases Finset.mem_image.mp hy with ⟨z, hz, rfl⟩
+        simp only [Hfin, Finset.mem_filter, Finset.mem_univ, true_and]
+        exact H.add_mem hxH (hle ((hS0_mem z).mp hz))
+      have hdisj : Disjoint S0 S1 := by
+        rw [Finset.disjoint_left]
+        intro y hy0 hy1
+        rcases Finset.mem_image.mp hy1 with ⟨z, hz0, rfl⟩
+        rcases (hS0_mem _).mp hy0 with ⟨a, ha⟩
+        rcases (hS0_mem z).mp hz0 with ⟨b, hb⟩
+        apply hxR
+        refine ⟨a + b, ?_⟩
+        rw [map_add, ha, hb, add_assoc, CharTwo.add_self_eq_zero, add_zero]
+      have hS1_card : S1.card = S0.card :=
+        Finset.card_image_of_injective S0 (fun _ _ h => add_left_cancel h)
+      have hunion_sub : S0 ∪ S1 ⊆ Hfin := Finset.union_subset hS0_sub hS1_sub
+      have hle_H := Finset.card_le_card hunion_sub
+      rw [Finset.card_union_of_disjoint hdisj, hS1_card] at hle_H
+      omega
+    · exact fun hx => hle hx
   -- Stabilizer R = { r ∈ L | ∀ z ∈ H, r * z ∈ H } is a proper subfield of L containing all cubes!
   let R : Set L := { r : L | ∀ z ∈ H, r * z ∈ H }
   have hR_add : ∀ {r₁ r₂}, r₁ ∈ R → r₂ ∈ R → r₁ + r₂ ∈ R := by
@@ -669,17 +699,20 @@ lemma cubic_polar_span_eq_top {L : Type*} [Field L] [Fintype L] [DecidableEq L] 
     rw [this]
     exact hw
   -- R ≠ Set.univ: pick u ∈ H \ {0} and v ∉ H; then v * u⁻¹ ∉ R!
-  have hH_gt1 : 1 < Fintype.card H := by omega
+  have hHfin_eq_S0 : Hfin = S0 := by
+    ext x
+    simp only [Hfin, Finset.mem_filter, Finset.mem_univ, true_and, hS0_mem, hH_eq]
+  have hH_gt1 : 1 < Hfin.card := by
+    rw [hHfin_eq_S0]; omega
   have hex_u : ∃ u ∈ H, u ≠ 0 := by
     by_contra hno
     push_neg at hno
-    have hsub : (Finset.univ.filter (· ∈ H)) ⊆ ({0} : Finset L) := by
+    have hsub : Hfin ⊆ ({0} : Finset L) := by
       intro x hx
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx
+      simp only [Hfin, Finset.mem_filter, Finset.mem_univ, true_and] at hx
       simp [hno x hx]
-    have hle1 : Fintype.card H ≤ 1 := by
-      have := Finset.card_le_card hsub
-      simpa [Fintype.card_of_subtype _ (fun _ => by simp)] using this
+    have hle1 := Finset.card_le_card hsub
+    simp only [Finset.card_singleton] at hle1
     omega
   rcases hex_u with ⟨u, huH, hu0⟩
   have hex_v : ∃ v : L, v ∉ H := by
@@ -785,7 +818,7 @@ lemma cubic_polar_span_eq_top {L : Type*} [Field L] [Fintype L] [DecidableEq L] 
           have hne_c : c ≠ c₁ := by simpa using hnc
           have : c ∈ fib.erase c₁ := Finset.mem_erase.mpr ⟨hne_c, hc⟩
           rw [hne2] at this
-          exact Finset.not_mem_empty c this
+          simp at this
         have := Finset.card_le_card hsub
         simp at this
         omega
@@ -823,7 +856,7 @@ theorem subfieldSidonSet_fullSpan {φ : K → K} (hK : 3 ≤ Fintype.card K) :
   have hcore_mem : ∀ x : QuadExt K, ((0 : ZMod 2), x, x ^ 3) ∈ S := by
     intro x
     by_cases hx : x = 0
-    · subst hx; simp [S]
+    · subst hx; simpa using S.zero_mem
     · apply Submodule.subset_span
       simp only [Finset.mem_coe, Finset.mem_erase]
       refine ⟨fun h => hx (Prod.mk.inj (Prod.mk.inj h).2).1, ?_⟩
@@ -901,7 +934,8 @@ theorem subfieldSidonSet_fullSpan {φ : K → K} (hK : 3 ≤ Fintype.card K) :
   have hxz : ((0 : ZMod 2), x, z) ∈ S := by
     have := S.add_mem (hx_mem x) (hz_mem z)
     simpa using this
-  fin_cases e
+  have h01 : e = 0 ∨ e = 1 := by revert e; decide
+  rcases h01 with rfl | rfl
   · exact hxz
   · have := S.add_mem he0_mem hxz
     simpa using this
@@ -928,19 +962,12 @@ theorem subfieldSidonSet_parity_hamming_optimal {h : ℕ} (hh : 3 ≤ h) :
   have hN1 : 2 ^ (2 * h) ≤ N - 1 := by omega
   have hN0 : 2 ^ (2 * h) ≤ N := by omega
   have hchoose3 : 6 * N.choose 3 = N * (N - 1) * (N - 2) := by
-    rw [Nat.choose_three_right]
-    have h6 : 6 ∣ N * (N - 1) * (N - 2) := by
-      have : N.choose 3 = N * (N - 1) * (N - 2) / 6 := Nat.choose_three_right N
-      have hmul := Nat.choose_mul_factorial_mul_factorial (show 3 ≤ N by omega)
-      -- use Nat.descFactorial directly:
-      have hdf := Nat.descFactorial_eq_factorial_mul_choose N 3
-      have hdf2 : N.descFactorial 3 = N * (N - 1) * (N - 2) := by
-        simp [Nat.descFactorial_succ, Nat.descFactorial_zero]
-        ring
-      have hfac3 : Nat.factorial 3 = 6 := by decide
-      rw [hdf2, hfac3] at hdf
-      exact ⟨N.choose 3, hdf⟩
-    exact Nat.mul_div_cancel' h6
+    have hdf := Nat.descFactorial_eq_factorial_mul_choose N 3
+    have hfac3 : Nat.factorial 3 = 6 := by decide
+    rw [hfac3] at hdf
+    rw [← hdf]
+    simp only [Nat.descFactorial_succ, Nat.descFactorial_zero, Nat.sub_zero]
+    ring
   have hpow6 : 2 ^ (2 * h) * 2 ^ (2 * h) * 2 ^ (2 * h) ≤ N * (N - 1) * (N - 2) :=
     Nat.mul_le_mul (Nat.mul_le_mul hN0 hN1) hN2
   have h64 : 64 ≤ 2 ^ (2 * h) := by
@@ -981,7 +1008,14 @@ theorem subfieldSidonSet_beats_thornburgh {h k : ℕ} (hh : 5 ≤ h)
     zify [hge]
     nlinarith
   have hsqrt_lt : Nat.sqrt (2 ^ (2 * h + 3)) < 2 ^ (h + 2) - 5 := by
-    exact Nat.sqrt_lt'.mpr hsq_lt
+    by_contra hge
+    push_neg at hge
+    have h1 : (2 ^ (h + 2) - 5) ^ 2 ≤ (Nat.sqrt (2 ^ (2 * h + 3))) ^ 2 :=
+      Nat.pow_le_pow_left hge 2
+    have h2 : (Nat.sqrt (2 ^ (2 * h + 3))) ^ 2 ≤ 2 ^ (2 * h + 3) := by
+      rw [sq]
+      exact Nat.sqrt_le _
+    omega
   have hpow1 : 2 ^ (h + 1) = 2 * 2 ^ h := by ring
   have hpow2 : 2 ^ (h + 2) = 4 * 2 ^ h := by ring
   omega

@@ -148,8 +148,8 @@ theorem no_sidon7_avoid_2subspace (f : V3 → V2)
   -- Step 3: Double-count ordered pairs (x, y) ∈ nz × nz with x ≠ y and f x = f y!
   -- (A) Grouping by u = f x gives 2 * ∑_u C(count u, 2)
   let eqPairs : Finset (V3 × V3) := (nz ×ˢ nz).filter (fun p => p.1 ≠ p.2 ∧ f p.1 = f p.2)
-  have hcount_A : eqPairs.card = 2 * (count (0, 0).choose 2 + count (0, 1).choose 2
-      + count (1, 0).choose 2 + count (1, 1).choose 2) := by
+  have hcount_A : eqPairs.card = 2 * ((count (0, 0)).choose 2 + (count (0, 1)).choose 2
+      + (count (1, 0)).choose 2 + (count (1, 1)).choose 2) := by
     have hpart : eqPairs = Finset.univ.biUnion (fun u : V2 =>
         (nz.filter (fun x => f x = u)).offDiag) := by
       ext ⟨x, y⟩
@@ -176,7 +176,9 @@ theorem no_sidon7_avoid_2subspace (f : V3 → V2)
           simpa using this
       simp only [hterm]
       have huniv : (Finset.univ : Finset V2) = {(0, 0), (0, 1), (1, 0), (1, 1)} := by decide
-      rw [huniv]; simp [mul_add, add_assoc]
+      rw [huniv, Finset.sum_insert (by decide), Finset.sum_insert (by decide),
+          Finset.sum_insert (by decide), Finset.sum_singleton]
+      ring
     · intro u _ v _ huv
       simp only [Function.onFun, Finset.disjoint_left]
       rintro ⟨x, y⟩ hx1 hx2
@@ -247,7 +249,10 @@ theorem no_sidon7_avoid_2subspace (f : V3 → V2)
         · rintro (rfl | rfl)
           · exact ⟨hx, rfl⟩
           · refine ⟨hmem_add hx, ?_⟩
-            simp only [g, add_assoc, CharTwo.add_self_eq_zero, add_zero, add_comm]
+            have hxd : (x + d) + d = x := by
+              rw [add_assoc, CharTwo.add_self_eq_zero, add_zero]
+            dsimp only [g]
+            rw [hxd, add_comm]
       rw [hset, Finset.card_pair]
       intro h
       exact hd0 (by
@@ -282,7 +287,11 @@ theorem no_sidon7_avoid_2subspace (f : V3 → V2)
           · rintro ⟨hy, hgy⟩; exact hpair_uniq x y hx hy hgy.symm
           · rintro (rfl | rfl)
             · exact ⟨hx, rfl⟩
-            · exact ⟨hmem_add hx, by simp only [g, add_assoc, CharTwo.add_self_eq_zero, add_zero, add_comm]⟩
+            · refine ⟨hmem_add hx, ?_⟩
+              have hxd : (x + d) + d = x := by
+                rw [add_assoc, CharTwo.add_self_eq_zero, add_zero]
+              dsimp only [g]
+              rw [hxd, add_comm]
         rw [hset, Finset.sum_pair]
         intro h
         exact hd0 (by
@@ -296,7 +305,7 @@ theorem no_sidon7_avoid_2subspace (f : V3 → V2)
             rw [← Finset.sum_biUnion]
             · congr 1; ext x; simp only [Finset.mem_biUnion, Finset.mem_image, Finset.mem_filter]
               exact ⟨fun ⟨_, _, hx, _⟩ => hx, fun hx => ⟨g x, ⟨x, hx, rfl⟩, hx, rfl⟩⟩
-            · intro u _ v _ huv; rw [Finset.disjoint_left]; intro x hx1 hx2
+            · intro u _ v _ huv; simp only [Function.onFun, Finset.disjoint_left]; intro x hx1 hx2
               exact huv ((Finset.mem_filter.mp hx1).2.symm.trans (Finset.mem_filter.mp hx2).2)
         _ = totalSum + f d := by
             have hadd := Finset.add_sum_erase nz f hd
@@ -309,7 +318,7 @@ theorem no_sidon7_avoid_2subspace (f : V3 → V2)
     have hmiss : (0 : V2) ∉ rem.image g ↔ f d = totalSum := by
       have hall0 : ∑ v : V2, v = 0 := by decide
       have hcompl_card : (Finset.univ \ rem.image g).card = 1 := by
-        rw [Finset.card_sdiff (Finset.subset_univ _), show (Finset.univ : Finset V2).card = 4 by decide, himg_card]
+        rw [Finset.card_sdiff, Finset.inter_univ, show (Finset.univ : Finset V2).card = 4 by decide, himg_card]
       rcases Finset.card_eq_one.mp hcompl_card with ⟨m, hm⟩
       have hm_eq : m = totalSum + f d := by
         have hsplit := Finset.sum_sdiff (s₁ := rem.image g) (s₂ := Finset.univ) (f := id) (Finset.subset_univ _)
@@ -359,9 +368,7 @@ theorem no_sidon7_avoid_2subspace (f : V3 → V2)
         have hy2 : y₂ = x₁ + d := by
           have := congrArg (x₁ + ·) hp2.2
           rw [← add_assoc, CharTwo.add_self_eq_zero, zero_add] at this; exact this
-        ext
-        · rfl
-        · exact hy1.trans hy2.symm
+        exact Prod.ext rfl (hy1.trans hy2.symm)
       · intro x hx
         simp only [rem, Finset.mem_filter, Finset.mem_erase, g] at hx
         refine ⟨(x, x + d), ?_, rfl⟩
@@ -407,15 +414,22 @@ theorem no_sidon7_avoid_2subspace (f : V3 → V2)
     rw [Finset.sum_ite, Finset.sum_const_zero, zero_add, Finset.sum_const, smul_eq_mul, mul_comm]
     congr 1
     have hcompl : (nz.filter (fun d => ¬ f d = totalSum)).card + (nz.filter (fun d => f d = totalSum)).card = nz.card := by
-      have := Finset.filter_card_add_filter_neg_card_eq_card (s := nz) (p := fun d => f d = totalSum)
-      omega
+      have hdisj : Disjoint (nz.filter (fun d => ¬ f d = totalSum)) (nz.filter (fun d => f d = totalSum)) := by
+        rw [Finset.disjoint_left]
+        intro x h1 h2
+        exact (Finset.mem_filter.mp h1).2 (Finset.mem_filter.mp h2).2
+      rw [← Finset.card_union_of_disjoint hdisj]
+      congr 1
+      ext x
+      simp only [Finset.mem_union, Finset.mem_filter]
+      tauto
     change (nz.filter (fun d => ¬ f d = totalSum)).card = 7 - (nz.filter (fun d => f d = totalSum)).card
     omega
   -- Combine hcount_A and hcount_B with no_valid_fiber_counts!
   have hle_total : count totalSum ≤ 7 := by
     rw [← hnz_card]; exact Finset.card_filter_le _ _
-  have heq_7 : count (0, 0).choose 2 + count (0, 1).choose 2
-      + count (1, 0).choose 2 + count (1, 1).choose 2 + count totalSum = 7 := by
+  have heq_7 : (count (0, 0)).choose 2 + (count (0, 1)).choose 2
+      + (count (1, 0)).choose 2 + (count (1, 1)).choose 2 + count totalSum = 7 := by
     omega
   have hno := no_valid_fiber_counts (count (0, 0)) (count (0, 1)) (count (1, 0)) (count (1, 1)) htot
   -- Match count totalSum with the conditional expression in no_valid_fiber_counts via htotal_eq!

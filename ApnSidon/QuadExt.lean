@@ -288,22 +288,48 @@ def zmod2Module (A : Type*) [AddCommGroup A] (h2 : ∀ a : A, a + a = 0) : Modul
     change (if (1 : ZMod 2) = 0 then (0 : A) else a) = a
     simp
   mul_smul c d a := by
-    fin_cases c <;> fin_cases d <;>
-      change (if _ * _ = (0 : ZMod 2) then (0 : A) else a) =
-        (if _ = (0 : ZMod 2) then (0 : A) else (if _ = (0 : ZMod 2) then (0 : A) else a)) <;>
+    have h01 : ∀ x : ZMod 2, x = 0 ∨ x = 1 := by decide
+    rcases h01 c with rfl | rfl <;> rcases h01 d with rfl | rfl
+    · change (if (0 : ZMod 2) * 0 = 0 then (0 : A) else a) =
+        (if (0 : ZMod 2) = 0 then (0 : A) else if (0 : ZMod 2) = 0 then (0 : A) else a)
+      simp
+    · change (if (0 : ZMod 2) * 1 = 0 then (0 : A) else a) =
+        (if (0 : ZMod 2) = 0 then (0 : A) else if (1 : ZMod 2) = 0 then (0 : A) else a)
+      simp
+    · change (if (1 : ZMod 2) * 0 = 0 then (0 : A) else a) =
+        (if (1 : ZMod 2) = 0 then (0 : A) else if (0 : ZMod 2) = 0 then (0 : A) else a)
+      simp
+    · change (if (1 : ZMod 2) * 1 = 0 then (0 : A) else a) =
+        (if (1 : ZMod 2) = 0 then (0 : A) else if (1 : ZMod 2) = 0 then (0 : A) else a)
       simp
   smul_zero c := by
-    fin_cases c <;> change (if _ = (0 : ZMod 2) then (0 : A) else (0 : A)) = 0 <;> simp
+    change (if c = 0 then (0 : A) else (0 : A)) = 0
+    simp
   smul_add c a b := by
-    fin_cases c <;>
-      change (if _ = (0 : ZMod 2) then (0 : A) else a + b) =
-        (if _ = (0 : ZMod 2) then (0 : A) else a) + (if _ = (0 : ZMod 2) then (0 : A) else b) <;>
+    have h01 : ∀ x : ZMod 2, x = 0 ∨ x = 1 := by decide
+    rcases h01 c with rfl | rfl
+    · change (if (0 : ZMod 2) = 0 then (0 : A) else a + b) =
+        (if (0 : ZMod 2) = 0 then (0 : A) else a) + (if (0 : ZMod 2) = 0 then (0 : A) else b)
+      simp
+    · change (if (1 : ZMod 2) = 0 then (0 : A) else a + b) =
+        (if (1 : ZMod 2) = 0 then (0 : A) else a) + (if (1 : ZMod 2) = 0 then (0 : A) else b)
       simp
   add_smul c d a := by
-    fin_cases c <;> fin_cases d <;>
-      change (if _ + _ = (0 : ZMod 2) then (0 : A) else a) =
-        (if _ = (0 : ZMod 2) then (0 : A) else a) + (if _ = (0 : ZMod 2) then (0 : A) else a) <;>
-      simp [h2]
+    have h01 : ∀ x : ZMod 2, x = 0 ∨ x = 1 := by decide
+    have h11 : (1 : ZMod 2) + 1 = 0 := by decide
+    rcases h01 c with rfl | rfl <;> rcases h01 d with rfl | rfl
+    · change (if (0 : ZMod 2) + 0 = 0 then (0 : A) else a) =
+        (if (0 : ZMod 2) = 0 then (0 : A) else a) + (if (0 : ZMod 2) = 0 then (0 : A) else a)
+      simp
+    · change (if (0 : ZMod 2) + 1 = 0 then (0 : A) else a) =
+        (if (0 : ZMod 2) = 0 then (0 : A) else a) + (if (1 : ZMod 2) = 0 then (0 : A) else a)
+      simp
+    · change (if (1 : ZMod 2) + 0 = 0 then (0 : A) else a) =
+        (if (1 : ZMod 2) = 0 then (0 : A) else a) + (if (0 : ZMod 2) = 0 then (0 : A) else a)
+      simp
+    · change (if (1 : ZMod 2) + 1 = 0 then (0 : A) else a) =
+        (if (1 : ZMod 2) = 0 then (0 : A) else a) + (if (1 : ZMod 2) = 0 then (0 : A) else a)
+      simp [h11, h2]
   zero_smul a := by
     change (if (0 : ZMod 2) = 0 then (0 : A) else a) = 0
     simp

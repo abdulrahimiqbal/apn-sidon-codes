@@ -294,8 +294,8 @@ instance : CharP GF256 2 := by
 /-- Absolute trace on `GF(2^8)` modulo `0x11d`: simply bit 5 (`getLsbD 5`)! -/
 def tr8 (a : GF256) : Bool := a.val.getLsbD 5
 
-lemma tr8_add (a b : GF256) : tr8 (a + b) = (tr8 a ^^ tr8 b) :=
-  BitVec.getLsbD_xor
+lemma tr8_add (a b : GF256) : tr8 (a + b) = (tr8 a ^^ tr8 b) := by
+  simp [tr8, BitVec.getLsbD_xor]
 
 lemma tr8_one : tr8 1 = false := rfl
 
@@ -358,11 +358,6 @@ def C287 : Finset Space17 := S288.erase 0
 -- Fast kernel-checked boolean predicates on the 32-element list Q287List (496 pairs!)
 private def q287Arr : Array (GF256 × GF256) := Q287List.toArray
 
-private def checkQ287Distinct : Bool :=
-  (List.range 32).all fun i =>
-    (List.range 32).all fun j =>
-      i < j → q287Arr[i]! ≠ q287Arr[j]!
-
 private def checkQ287TraceAvoid : Bool :=
   (List.range 32).all fun i =>
     (List.range 32).all fun j =>
@@ -398,15 +393,15 @@ private def mergeNat : List Nat → List Nat → List Nat
 private def msortNat : List Nat → List Nat
   | [] => []
   | [x] => [x]
-  | xs =>
+  | x :: y :: rest =>
+    let xs := x :: y :: rest
     let half := xs.length / 2
     mergeNat (msortNat (xs.take half)) (msortNat (xs.drop half))
 termination_by xs => xs.length
 decreasing_by
-  all_goals simp_wf; omega
+  all_goals simp_wf; simp [List.length_take, List.length_drop]; omega
 
-private lemma mem_mergeNat {a : Nat} {xs ys : List Nat} :
-    a ∈ mergeNat xs ys ↔ a ∈ xs ∨ a ∈ ys := by
+private lemma mergeNat_perm (xs ys : List Nat) : (mergeNat xs ys).Perm (xs ++ ys) := by
   induction xs generalizing ys with
   | nil => simp [mergeNat]
   | cons x xs ihx =>
@@ -415,33 +410,22 @@ private lemma mem_mergeNat {a : Nat} {xs ys : List Nat} :
     | cons y ys ihy =>
       unfold mergeNat
       split_ifs
-      · simp [ihx, or_assoc]
-      · simp [ihy, or_left_comm, or_assoc]
+      · exact (ihx (y :: ys)).cons x
+      · exact (ihy.cons y).trans List.perm_middle.symm
 
-private lemma count_mergeNat (a : Nat) (xs ys : List Nat) :
-    (mergeNat xs ys).count a = xs.count a + ys.count a := by
-  induction xs generalizing ys with
-  | nil => simp [mergeNat]
-  | cons x xs ihx =>
-    induction ys with
-    | nil => simp [mergeNat]
-    | cons y ys ihy =>
-      unfold mergeNat
-      split_ifs
-      · simp [List.count_cons, ihx]; omega
-      · simp [List.count_cons, ihy]; omega
-
-private lemma count_msortNat (a : Nat) (xs : List Nat) :
-    (msortNat xs).count a = xs.count a := by
+private lemma msortNat_perm (xs : List Nat) : (msortNat xs).Perm xs := by
   match xs with
-  | [] => rfl
-  | [x] => rfl
+  | [] => exact List.Perm.refl _
+  | [x] => exact List.Perm.refl _
   | x :: y :: rest =>
-    unfold msortNat
-    rw [count_mergeNat, count_msortNat, count_msortNat, ← List.count_append, List.take_append_drop]
+    rw [msortNat]
+    refine (mergeNat_perm _ _).trans ?_
+    have h1 := msortNat_perm ((x :: y :: rest).take ((x :: y :: rest).length / 2))
+    have h2 := msortNat_perm ((x :: y :: rest).drop ((x :: y :: rest).length / 2))
+    exact (h1.append h2).trans (by rw [List.take_append_drop])
 termination_by xs.length
 decreasing_by
-  all_goals simp_wf; omega
+  all_goals simp_wf; simp [List.length_take, List.length_drop]; omega
 
 private lemma nodup_of_checkSortedStrictly : ∀ {l : List Nat}, checkSortedStrictly l = true → l.Nodup
   | [], _ => List.nodup_nil
@@ -451,7 +435,6 @@ private lemma nodup_of_checkSortedStrictly : ∀ {l : List Nat}, checkSortedStri
     have hnd := nodup_of_checkSortedStrictly h.2
     rw [List.nodup_cons]
     refine ⟨?_, hnd⟩
-    -- Prove a < x for all x ∈ b :: rest by induction on rest
     have hlt : ∀ {c : Nat} {r : List Nat}, checkSortedStrictly (c :: r) = true → ∀ x ∈ c :: r, c ≤ x := by
       intro c r
       induction r generalizing c with
@@ -468,14 +451,9 @@ private lemma nodup_of_checkSortedStrictly : ∀ {l : List Nat}, checkSortedStri
     omega
 
 private lemma nodup_of_msort_sorted {l : List Nat} (h : checkSortedStrictly (msortNat l) = true) :
-    l.Nodup := by
-  have hnd : (msortNat l).Nodup := nodup_of_checkSortedStrictly h
-  rw [List.nodup_iff_count_le_one] at hnd ⊢
-  intro a
-  rw [← count_msortNat a l]
-  exact hnd a
+    l.Nodup :=
+  (msortNat_perm l).nodup_iff.mp (nodup_of_checkSortedStrictly h)
 
-private lemma q287_distinct_check : checkQ287Distinct = true := by decide
 private lemma q287_trace_check : checkQ287TraceAvoid = true := by decide
 private lemma q287_pairsums_sorted_check : checkSortedStrictly (msortNat allPairSumsQ287) = true := by decide
 private lemma q287_nodup : Q287List.Nodup := by decide
@@ -491,7 +469,7 @@ theorem code287_card : S288.card = 288 ∧ C287.card = 287 := by
     · rfl
     · exact q287_nodup.map (fun _ _ h => by
         have := Prod.mk.inj (Prod.mk.inj h).2
-        ext <;> [exact congrArg GF256.val this.1; exact congrArg GF256.val this.2])
+        exact Prod.ext this.1 this.2)
   have hdisj : Disjoint core288 ext288 := by
     rw [Finset.disjoint_left]
     intro p hp1 hp2
@@ -541,9 +519,16 @@ private lemma q287_pair_distinct {i j k l : Nat}
     exact ⟨k, hk, l, ⟨hl, hkl⟩, rfl, rfl⟩
   intro heq
   have hp_nodup : pairs.Nodup := by
-    have hnodup_map := List.nodup_map_iff_inj_on (f := fun pr : Nat × Nat => pairSumEnc q287Arr[pr.1]! q287Arr[pr.2]!)
-    -- Actually pairs.Nodup directly:
-    decide
+    rw [List.nodup_flatMap]
+    refine ⟨fun a _ => (List.nodup_range.filter _).map (fun _ _ h => (Prod.mk.inj h).2), ?_⟩
+    refine List.nodup_range.imp ?_
+    intro a b hab
+    rw [List.disjoint_left]
+    intro p hp1 hp2
+    simp only [List.mem_map] at hp1 hp2
+    rcases hp1 with ⟨_, _, rfl⟩
+    rcases hp2 with ⟨_, _, hEq⟩
+    exact hab (Prod.mk.inj hEq).1.symm
   have hinj := (List.nodup_map_iff_inj_on hp_nodup).mp hnd
   exact hne (hinj (i, j) hmem1 (k, l) hmem2 heq)
 
@@ -555,7 +540,9 @@ private lemma mem_ext288_idx {p : Space17} (hp : p ∈ ext288) :
   have hlen : Q287List.length = 32 := rfl
   refine ⟨i, by omega, ?_⟩
   have hget : q287Arr[i]! = Q287List[i] := by
-    simp [q287Arr, hi]
+    have hi' : i < q287Arr.size := by simpa [q287Arr] using hi
+    rw [getElem!_pos q287Arr i hi']
+    simp [q287Arr]
   rw [hget]
 
 private lemma q287_trace_of_idx {i j : Nat} (hi : i < 32) (hj : j < 32) (hij : i < j)
@@ -564,7 +551,8 @@ private lemma q287_trace_of_idx {i j : Nat} (hi : i < 32) (hj : j < 32) (hij : i
   have hall := q287_trace_check
   simp only [checkQ287TraceAvoid, List.all_eq_true, List.mem_range] at hall
   have h := hall i hi j hj
-  simp only [hij, ↓reduceIte, hy] at h
+  dsimp only at h
+  rw [if_pos hij, if_pos hy] at h
   exact h
 
 private lemma no_two_core_two_ext_288 {c₁ c₂ e₁ e₂ : Space17}
@@ -707,7 +695,9 @@ theorem code287_d_ge_5 :
   · intro a _ b _ hab hsum
     have hba : a = b := by
       have := congrArg (· + b) hsum
-      have hb2 : b + b = 0 := by ext <;> simp
+      have hb2 : b + b = 0 :=
+        Prod.ext (CharTwo.add_self_eq_zero b.1)
+          (Prod.ext (CharTwo.add_self_eq_zero b.2.1) (CharTwo.add_self_eq_zero b.2.2))
       rw [add_assoc, hb2, add_zero, zero_add] at this
       exact this
     exact hab hba
@@ -770,8 +760,11 @@ private def stdBasis16 (j : Fin 16) : Space17 :=
   else
     ((0 : ZMod 2), ⟨1#8 <<< (j.val - 8)⟩, 0)
 
+private def linComb16List (mask : BitVec 16) : List Space17 :=
+  (List.finRange 16).map fun k => if mask.getLsbD k.val then basisCoreVec k else 0
+
 private def linComb16 (mask : BitVec 16) : Space17 :=
-  ∑ k : Fin 16, if mask.getLsbD k.val then basisCoreVec k else 0
+  (linComb16List mask).sum
 
 private lemma check_basisXs_nonzero : ∀ k : Fin 16, (⟨basisXs[k.val]!⟩ : GF256) ≠ 0 := by decide
 private lemma check_invCols : ∀ j : Fin 16, linComb16 (invCols[j.val]!) = stdBasis16 j := by decide
@@ -779,6 +772,13 @@ private lemma check_invCols : ∀ j : Fin 16, linComb16 (invCols[j.val]!) = stdB
 theorem code287_fullSpan :
     Submodule.span (ZMod 2) (↑C287 : Set Space17) = ⊤ := by
   let S := Submodule.span (ZMod 2) (↑C287 : Set Space17)
+  have hlist_sum_mem : ∀ l : List Space17, (∀ x ∈ l, x ∈ S) → l.sum ∈ S := by
+    intro l hl
+    induction l with
+    | nil => exact S.zero_mem
+    | cons a t ih =>
+      simp only [List.sum_cons]
+      exact S.add_mem (hl a (List.mem_cons_self)) (ih (fun x hx => hl x (List.mem_cons_of_mem a hx)))
   have hbasis_mem : ∀ k : Fin 16, basisCoreVec k ∈ S := by
     intro k
     apply Submodule.subset_span
@@ -791,9 +791,10 @@ theorem code287_fullSpan :
   have hstd_mem : ∀ j : Fin 16, stdBasis16 j ∈ S := by
     intro j
     rw [← check_invCols j]
-    unfold linComb16
-    apply S.sum_mem
-    intro k _
+    unfold linComb16 linComb16List
+    apply hlist_sum_mem
+    intro x hx
+    rcases List.mem_map.mp hx with ⟨k, _, rfl⟩
     split_ifs
     · exact hbasis_mem k
     · exact S.zero_mem
@@ -802,14 +803,14 @@ theorem code287_fullSpan :
     have hz_eq : ((0 : ZMod 2), (0 : GF256), z)
         = ∑ i : Fin 8, if z.val.getLsbD i.val then stdBasis16 ⟨i.val, by omega⟩ else 0 := by
       have hdecomp := bitVec8_decomp z.val
-      ext
-      · simp [stdBasis16]
-      · simp [stdBasis16]
-      · simp only [Prod.snd_sum, GF256.val, Fin.sum_univ_eight]
-        -- Direct bitvector equality via Fin 8 expansion
-        change z.val = _
-        conv_lhs => rw [hdecomp]
-        simp [stdBasis16, basis]
+      rw [Fin.sum_univ_eight]
+      apply Prod.ext
+      · simp [stdBasis16, apply_ite]
+      · apply Prod.ext
+        · simp [stdBasis16, apply_ite]
+        · apply GF256.ext
+          rw [hdecomp]
+          simp [stdBasis16, basis, apply_ite]
     rw [hz_eq]
     apply S.sum_mem
     intro i _
@@ -821,13 +822,14 @@ theorem code287_fullSpan :
     have hx_eq : ((0 : ZMod 2), x, (0 : GF256))
         = ∑ i : Fin 8, if x.val.getLsbD i.val then stdBasis16 ⟨i.val + 8, by omega⟩ else 0 := by
       have hdecomp := bitVec8_decomp x.val
-      ext
-      · simp [stdBasis16]
-      · simp only [Prod.fst_sum, Prod.snd_sum, Fin.sum_univ_eight]
-        change x.val = _
-        conv_lhs => rw [hdecomp]
-        simp [stdBasis16, basis]
-      · simp [stdBasis16]
+      rw [Fin.sum_univ_eight]
+      apply Prod.ext
+      · simp [stdBasis16, apply_ite]
+      · apply Prod.ext
+        · apply GF256.ext
+          rw [hdecomp]
+          simp [stdBasis16, basis, apply_ite]
+        · simp [stdBasis16, apply_ite]
     rw [hx_eq]
     apply S.sum_mem
     intro i _
@@ -846,7 +848,8 @@ theorem code287_fullSpan :
   have hxz : ((0 : ZMod 2), x, z) ∈ S := by
     have := S.add_mem (hx_mem x) (hz_mem z)
     simpa using this
-  fin_cases e
+  have h01 : e = 0 ∨ e = 1 := by revert e; decide
+  rcases h01 with rfl | rfl
   · exact hxz
   · have := S.add_mem he0_mem hxz
     simpa using this
