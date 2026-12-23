@@ -43,15 +43,17 @@ private lemma allBelow_spec : ∀ (k lo : Nat) (p : Nat → Bool),
     by_cases hlt : n < lo + 2 ^ k
     · exact allBelow_spec k lo p h.1 n h1 hlt
     · exact allBelow_spec k (lo + 2 ^ k) p h.2 n (by omega)
-        (by have : 2 ^ (k + 1) = 2 ^ k + 2 ^ k := by ring; omega)
+        (by
+          have : 2 ^ (k + 1) = 2 ^ k + 2 ^ k := by ring
+          omega)
 
-private lemma forall_bitVec8 {p : BitVec 8 → Bool}
+private lemma forall_bitVec8 (p : BitVec 8 → Bool)
     (h : allBelow 8 0 (fun n => p (BitVec.ofNat 8 n)) = true) :
     ∀ a : BitVec 8, p a = true := by
   intro a
   have h1 := allBelow_spec 8 0 (fun n => p (BitVec.ofNat 8 n)) h a.toNat (Nat.zero_le _) a.isLt
   have ha : BitVec.ofNat 8 a.toNat = a :=
-    BitVec.eq_of_toNat_eq (by simp [BitVec.toNat_ofNat, Nat.mod_eq_of_lt a.isLt])
+    BitVec.eq_of_toNat_eq (by simp)
   rwa [ha] at h1
 
 /-- Concrete representation of `GF(2^8) = F_2[X] / (X^8 + X^4 + X^3 + X^2 + 1)` (poly `0x11d`). -/
@@ -67,9 +69,8 @@ instance : Inhabited GF256 := ⟨⟨0#8⟩⟩
 private def equivFin256 : GF256 ≃ Fin 256 where
   toFun a := ⟨a.val.toNat, a.val.isLt⟩
   invFun n := ⟨BitVec.ofNat 8 n.val⟩
-  left_inv a := GF256.ext
-    (BitVec.eq_of_toNat_eq (by simp [BitVec.toNat_ofNat, Nat.mod_eq_of_lt a.val.isLt]))
-  right_inv n := Fin.ext (by simp [BitVec.toNat_ofNat, Nat.mod_eq_of_lt n.isLt])
+  left_inv a := GF256.ext (BitVec.eq_of_toNat_eq (by simp))
+  right_inv n := Fin.ext (by simp)
 
 instance : Fintype GF256 := Fintype.ofEquiv (Fin 256) equivFin256.symm
 
@@ -133,12 +134,12 @@ def basis (i : Fin 8) : BitVec 8 := 1#8 <<< i.val
 lemma xtime_xor (a b : BitVec 8) : xtime (a ^^^ b) = xtime a ^^^ xtime b := by
   unfold xtime
   rw [BitVec.getLsbD_xor, BitVec.shiftLeft_xor_distrib]
-  cases ha : a.getLsbD 7 <;> cases hb : b.getLsbD 7 <;>
-    simp only [Bool.false_xor, Bool.true_xor, Bool.not_true, Bool.not_false, ↓reduceIte]
-  · rfl
-  · ac_rfl
-  · ac_rfl
-  · have h : (a <<< 1 ^^^ 0x1d#8) ^^^ (b <<< 1 ^^^ 0x1d#8)
+  cases a.getLsbD 7 <;> cases b.getLsbD 7
+  · simp
+  · simp; ac_rfl
+  · simp; ac_rfl
+  · simp
+    have h : (a <<< 1 ^^^ 0x1d#8) ^^^ (b <<< 1 ^^^ 0x1d#8)
         = (a <<< 1 ^^^ b <<< 1) ^^^ (0x1d#8 ^^^ 0x1d#8) := by ac_rfl
     rw [h, BitVec.xor_self, BitVec.xor_zero]
 
@@ -174,17 +175,18 @@ lemma mulRaw_zero_right (a : BitVec 8) : mulRaw a 0#8 = 0#8 := by
   unfold mulRaw
   simp
 
+private def bitVec8DecompPred (a : BitVec 8) : Bool :=
+  a == ((if a.getLsbD 0 then basis 0 else 0#8) ^^^
+        (if a.getLsbD 1 then basis 1 else 0#8) ^^^
+        (if a.getLsbD 2 then basis 2 else 0#8) ^^^
+        (if a.getLsbD 3 then basis 3 else 0#8) ^^^
+        (if a.getLsbD 4 then basis 4 else 0#8) ^^^
+        (if a.getLsbD 5 then basis 5 else 0#8) ^^^
+        (if a.getLsbD 6 then basis 6 else 0#8) ^^^
+        (if a.getLsbD 7 then basis 7 else 0#8))
+
 private lemma bitVec8_decomp_check :
-    allBelow 8 0 (fun n =>
-      let a := BitVec.ofNat 8 n
-      a == ((if a.getLsbD 0 then basis 0 else 0#8) ^^^
-            (if a.getLsbD 1 then basis 1 else 0#8) ^^^
-            (if a.getLsbD 2 then basis 2 else 0#8) ^^^
-            (if a.getLsbD 3 then basis 3 else 0#8) ^^^
-            (if a.getLsbD 4 then basis 4 else 0#8) ^^^
-            (if a.getLsbD 5 then basis 5 else 0#8) ^^^
-            (if a.getLsbD 6 then basis 6 else 0#8) ^^^
-            (if a.getLsbD 7 then basis 7 else 0#8))) = true := by decide
+    allBelow 8 0 (fun n => bitVec8DecompPred (BitVec.ofNat 8 n)) = true := by decide
 
 /-- Bit-basis decomposition of any `a : BitVec 8`. -/
 lemma bitVec8_decomp (a : BitVec 8) :
@@ -196,7 +198,7 @@ lemma bitVec8_decomp (a : BitVec 8) :
         (if a.getLsbD 5 then basis 5 else 0#8) ^^^
         (if a.getLsbD 6 then basis 6 else 0#8) ^^^
         (if a.getLsbD 7 then basis 7 else 0#8) :=
-  beq_iff_eq.mp (forall_bitVec8 bitVec8_decomp_check a)
+  beq_iff_eq.mp (forall_bitVec8 bitVec8DecompPred bitVec8_decomp_check a)
 
 /-- Helper to lift a `BitVec 8` identity from the 8 basis vectors using XOR-linearity. -/
 private lemma lift_linear_1 (f g : BitVec 8 → BitVec 8)
@@ -270,14 +272,15 @@ lemma mulRaw_one_left (a : BitVec 8) : mulRaw 1#8 a = a :=
 lemma mulRaw_one_right (a : BitVec 8) : mulRaw a 1#8 = a := by
   rw [mulRaw_comm, mulRaw_one_left]
 
+private def mulRawInvPred (a : BitVec 8) : Bool :=
+  (a == 0#8) || (mulRaw a (invRaw a) == 1#8)
+
 private lemma mulRaw_inv_check :
-    allBelow 8 0 (fun n =>
-      let a := BitVec.ofNat 8 n
-      (a == 0#8) || (mulRaw a (invRaw a) == 1#8)) = true := by decide
+    allBelow 8 0 (fun n => mulRawInvPred (BitVec.ofNat 8 n)) = true := by decide
 
 lemma mulRaw_inv (a : BitVec 8) (ha : a ≠ 0#8) : mulRaw a (invRaw a) = 1#8 := by
-  have h := forall_bitVec8 mulRaw_inv_check a
-  simp only [Bool.or_eq_true, beq_iff_eq] at h
+  have h := forall_bitVec8 mulRawInvPred mulRaw_inv_check a
+  simp only [mulRawInvPred, Bool.or_eq_true, beq_iff_eq] at h
   rcases h with h0 | h1
   · exact False.elim (ha h0)
   · exact h1
@@ -303,15 +306,15 @@ instance : CommRing GF256 where
   add := (· + ·)
   add_assoc a b c := GF256.ext (BitVec.xor_assoc a.val b.val c.val)
   zero := 0
-  zero_add a := GF256.ext (BitVec.zero_xor a.val)
-  add_zero a := GF256.ext (BitVec.xor_zero a.val)
+  zero_add _ := GF256.ext BitVec.zero_xor
+  add_zero _ := GF256.ext BitVec.xor_zero
   nsmul := nsmulRec
   add_comm a b := GF256.ext (BitVec.xor_comm a.val b.val)
   neg := (- ·)
   sub := (· - ·)
   sub_eq_add_neg _ _ := rfl
   zsmul := zsmulRec
-  neg_add_cancel a := GF256.ext (BitVec.xor_self a.val)
+  neg_add_cancel _ := GF256.ext BitVec.xor_self
   mul := (· * ·)
   mul_assoc a b c := GF256.ext (mulRaw_assoc a.val b.val c.val)
   one := 1
@@ -351,12 +354,11 @@ instance : CharP GF256 2 := by
         simp [hm, hm1]
       · have hm1 : (m + 1) % 2 = 0 := by omega
         simp only [hm, hm1, ↓reduceIte]
-        exact GF256.ext (BitVec.xor_self 1#8)
+        exact GF256.ext BitVec.xor_self
   rw [hcast n]
   by_cases hn : n % 2 = 0
   · simp [hn, Nat.dvd_iff_mod_eq_zero]
   · simp [hn, Nat.dvd_iff_mod_eq_zero]
-    decide
 
 /-- Absolute trace on `GF(2^8)` modulo `0x11d`: simply bit 5 (`getLsbD 5`)! -/
 def tr8 (a : GF256) : Bool := a.val.getLsbD 5
@@ -366,14 +368,15 @@ lemma tr8_add (a b : GF256) : tr8 (a + b) = (tr8 a ^^ tr8 b) := by
 
 lemma tr8_one : tr8 1 = false := rfl
 
+private def tr8SqAddPred (a : BitVec 8) : Bool :=
+  !((mulRaw a a ^^^ a).getLsbD 5)
+
 private lemma tr8_sq_add_check :
-    allBelow 8 0 (fun n =>
-      let a := BitVec.ofNat 8 n
-      !((mulRaw a a ^^^ a).getLsbD 5)) = true := by decide
+    allBelow 8 0 (fun n => tr8SqAddPred (BitVec.ofNat 8 n)) = true := by decide
 
 lemma tr8_sq_add (a : GF256) : tr8 (a * a + a) = false := by
-  have h := forall_bitVec8 tr8_sq_add_check a.val
-  simpa [tr8] using h
+  have h := forall_bitVec8 tr8SqAddPred tr8_sq_add_check a.val
+  simpa [tr8SqAddPred, tr8] using h
 
 /-- Gold derivative avoidance in `GF(2^8)`:
     any sum `(x₁, x₁^3) + (x₂, x₂^3) = (s, t)` with `s ≠ 0` satisfies `tr8 (t * (s^3)⁻¹) = false`! -/
@@ -455,48 +458,49 @@ private def checkSortedStrictly : List Nat → Bool
   | [_] => true
   | a :: b :: rest => (a < b) && checkSortedStrictly (b :: rest)
 
-private def mergeNat : List Nat → List Nat → List Nat
-  | [], ys => ys
-  | xs, [] => xs
-  | x :: xs, y :: ys =>
-    if x ≤ y then x :: mergeNat xs (y :: ys) else y :: mergeNat (x :: xs) ys
+private def mergeNatFuel : Nat → List Nat → List Nat → List Nat
+  | 0, xs, ys => xs ++ ys
+  | _ + 1, [], ys => ys
+  | _ + 1, x :: xs, [] => x :: xs
+  | n + 1, x :: xs, y :: ys =>
+    if x ≤ y then x :: mergeNatFuel n xs (y :: ys) else y :: mergeNatFuel n (x :: xs) ys
 
-private def msortNat : List Nat → List Nat
-  | [] => []
-  | [x] => [x]
-  | x :: y :: rest =>
+private def mergeNat (xs ys : List Nat) : List Nat :=
+  mergeNatFuel (xs.length + ys.length) xs ys
+
+private def msortFuel : Nat → List Nat → List Nat
+  | 0, xs => xs
+  | _ + 1, [] => []
+  | _ + 1, [x] => [x]
+  | fuel + 1, x :: y :: rest =>
     let xs := x :: y :: rest
     let half := xs.length / 2
-    mergeNat (msortNat (xs.take half)) (msortNat (xs.drop half))
-termination_by xs => xs.length
-decreasing_by
-  all_goals simp_wf; omega
+    mergeNat (msortFuel fuel (xs.take half)) (msortFuel fuel (xs.drop half))
 
-private lemma mergeNat_perm (xs ys : List Nat) : (mergeNat xs ys).Perm (xs ++ ys) := by
-  induction xs generalizing ys with
-  | nil => simp [mergeNat]
-  | cons x xs ihx =>
-    induction ys with
-    | nil => simp [mergeNat]
-    | cons y ys ihy =>
-      unfold mergeNat
-      split_ifs
-      · exact (ihx (y :: ys)).cons x
-      · exact (ihy.cons y).trans List.perm_middle.symm
+private lemma mergeNatFuel_perm : ∀ (n : Nat) (xs ys : List Nat),
+    (mergeNatFuel n xs ys).Perm (xs ++ ys)
+  | 0, xs, ys => List.Perm.refl _
+  | _ + 1, [], ys => by simp [mergeNatFuel]
+  | _ + 1, x :: xs, [] => by simp [mergeNatFuel]
+  | n + 1, x :: xs, y :: ys => by
+    unfold mergeNatFuel
+    split_ifs
+    · exact (mergeNatFuel_perm n xs (y :: ys)).cons x
+    · exact ((mergeNatFuel_perm n (x :: xs) ys).cons y).trans List.perm_middle.symm
 
-private lemma msortNat_perm (xs : List Nat) : (msortNat xs).Perm xs := by
-  match xs with
-  | [] => simp [msortNat]
-  | [x] => simp [msortNat]
-  | x :: y :: rest =>
-    rw [msortNat]
+private lemma mergeNat_perm (xs ys : List Nat) : (mergeNat xs ys).Perm (xs ++ ys) :=
+  mergeNatFuel_perm (xs.length + ys.length) xs ys
+
+private lemma msortFuel_perm : ∀ (fuel : Nat) (xs : List Nat), (msortFuel fuel xs).Perm xs
+  | 0, xs => List.Perm.refl xs
+  | _ + 1, [] => List.Perm.refl []
+  | _ + 1, [x] => List.Perm.refl [x]
+  | fuel + 1, x :: y :: rest => by
+    simp only [msortFuel]
     refine (mergeNat_perm _ _).trans ?_
-    have h1 := msortNat_perm ((x :: y :: rest).take ((x :: y :: rest).length / 2))
-    have h2 := msortNat_perm ((x :: y :: rest).drop ((x :: y :: rest).length / 2))
+    have h1 := msortFuel_perm fuel ((x :: y :: rest).take ((x :: y :: rest).length / 2))
+    have h2 := msortFuel_perm fuel ((x :: y :: rest).drop ((x :: y :: rest).length / 2))
     exact (h1.append h2).trans (by rw [List.take_append_drop])
-termination_by xs.length
-decreasing_by
-  all_goals simp_wf; omega
 
 private lemma nodup_of_checkSortedStrictly : ∀ {l : List Nat}, checkSortedStrictly l = true → l.Nodup
   | [], _ => List.nodup_nil
@@ -521,15 +525,15 @@ private lemma nodup_of_checkSortedStrictly : ∀ {l : List Nat}, checkSortedStri
     have := hlt h.2 a ha
     omega
 
-private lemma nodup_of_msort_sorted {l : List Nat} (h : checkSortedStrictly (msortNat l) = true) :
+private lemma nodup_of_msort_sorted {l : List Nat} (h : checkSortedStrictly (msortFuel 10 l) = true) :
     l.Nodup :=
-  (msortNat_perm l).nodup_iff.mp (nodup_of_checkSortedStrictly h)
+  (msortFuel_perm 10 l).nodup_iff.mp (nodup_of_checkSortedStrictly h)
 
 set_option maxRecDepth 4096 in
 private lemma q287_trace_check : checkQ287TraceAvoid = true := by decide
 
 set_option maxRecDepth 8192 in
-private lemma q287_pairsums_sorted_check : checkSortedStrictly (msortNat allPairSumsQ287) = true := by decide
+private lemma q287_pairsums_sorted_check : checkSortedStrictly (msortFuel 10 allPairSumsQ287) = true := by decide
 
 private lemma q287_nodup : Q287List.Nodup := by decide
 
@@ -572,7 +576,7 @@ private lemma q287_pair_distinct {i j k l : Nat}
     (List.range 32).flatMap fun a =>
       ((List.range 32).filter (fun b => a < b)).map fun b => (a, b)
   have hmap : allPairSumsQ287 = pairs.map (fun pr => pairSumEnc q287Arr[pr.1]! q287Arr[pr.2]!) := by
-    simp [allPairSumsQ287, pairs, List.map_flatMap, List.map_map]
+    simp [allPairSumsQ287, pairs, List.map_flatMap, List.map_map, Function.comp_def]
   rw [hmap] at hnd
   have hmem1 : (i, j) ∈ pairs := by
     simp only [pairs, List.mem_flatMap, List.mem_range, List.mem_map, List.mem_filter,
@@ -588,7 +592,7 @@ private lemma q287_pair_distinct {i j k l : Nat}
     refine ⟨fun a _ => (List.nodup_range.filter _).map (fun _ _ h => (Prod.mk.inj h).2), ?_⟩
     refine List.nodup_range.imp ?_
     intro a b hab
-    rw [List.disjoint_left]
+    simp only [Function.onFun, List.disjoint_left]
     intro p hp1 hp2
     simp only [List.mem_map] at hp1 hp2
     rcases hp1 with ⟨_, _, rfl⟩
@@ -675,7 +679,7 @@ private lemma no_four_ext_288 {e₁ e₂ e₃ e₄ : Space17}
     exact CharTwo.add_eq_zero.mp (by simpa [add_assoc] using h)
   have henc : pairSumEnc q287Arr[i₁]! q287Arr[i₂]! = pairSumEnc q287Arr[i₃]! q287Arr[i₄]! := by
     simp only [pairSumEnc, hy_eq, hz_eq]
-  have hsym : ∀ a b, pairSumEnc q287Arr[a]! q287Arr[b]! = pairSumEnc q287Arr[b]! q287Arr[a]! := by
+  have hsym : ∀ (a b : Nat), pairSumEnc q287Arr[a]! q287Arr[b]! = pairSumEnc q287Arr[b]! q287Arr[a]! := by
     intro a b; simp [pairSumEnc, add_comm]
   let a := min i₁ i₂; let b := max i₁ i₂
   let c := min i₃ i₄; let d := max i₃ i₄
@@ -821,7 +825,7 @@ theorem code287_weightFive :
     certified by `16` explicit core columns (`basisX`) with explicit `F_2`-inverse (`invCol`)
     plus the extension column `(1, 0, 0)`. -/
 instance : Module (ZMod 2) GF256 :=
-  ApnSidon.QuadExt.zmod2Module GF256 (fun a => GF256.ext (BitVec.xor_self a.val))
+  ApnSidon.QuadExt.zmod2Module GF256 (fun _ => GF256.ext BitVec.xor_self)
 
 private def basisX (k : Nat) : BitVec 8 := match k with
   | 0 => 1#8 | 1 => 2#8 | 2 => 3#8 | 3 => 4#8
@@ -963,24 +967,22 @@ theorem code287_fullSpan :
         (hterm_mem _ 12 (by omega))) (hterm_mem _ 13 (by omega)))
         (hterm_mem _ 14 (by omega))) (hterm_mem _ 15 (by omega))
   have hz_term : ∀ (p : Bool) (i : Nat), i < 8 →
-      ((if p then stdBasis16 i else (0 : Space17)).1 = 0 ∧
-       (if p then stdBasis16 i else (0 : Space17)).2.1 = 0 ∧
-       (if p then stdBasis16 i else (0 : Space17)).2.2.val = if p then 1#8 <<< i else 0#8) := by
+      ((if p then stdBasis16 i else (0 : Space17)).1 = 0) ∧
+      ((if p then stdBasis16 i else (0 : Space17)).2.1 = 0) ∧
+      ((if p then stdBasis16 i else (0 : Space17)).2.2.val = (if p then 1#8 <<< i else 0#8)) := by
     intro p i hi
     cases p
     · exact ⟨rfl, rfl, rfl⟩
-    · simp only [↓reduceIte, stdBasis16, stdBasisRaw, if_pos hi]
-      exact ⟨rfl, rfl, rfl⟩
+    · simp [stdBasis16, stdBasisRaw, hi]
   have hx_term : ∀ (p : Bool) (i : Nat), i < 8 →
-      ((if p then stdBasis16 (i + 8) else (0 : Space17)).1 = 0 ∧
-       (if p then stdBasis16 (i + 8) else (0 : Space17)).2.1.val = if p then 1#8 <<< i else 0#8 ∧
-       (if p then stdBasis16 (i + 8) else (0 : Space17)).2.2 = 0) := by
+      ((if p then stdBasis16 (i + 8) else (0 : Space17)).1 = 0) ∧
+      ((if p then stdBasis16 (i + 8) else (0 : Space17)).2.1.val = (if p then 1#8 <<< i else 0#8)) ∧
+      ((if p then stdBasis16 (i + 8) else (0 : Space17)).2.2 = 0) := by
     intro p i hi
     cases p
     · exact ⟨rfl, rfl, rfl⟩
     · have hnot : ¬ (i + 8 < 8) := by omega
-      simp only [↓reduceIte, stdBasis16, stdBasisRaw, if_neg hnot, Nat.add_sub_cancel]
-      exact ⟨rfl, rfl, rfl⟩
+      simp [stdBasis16, stdBasisRaw, hnot]
   have hz_mem : ∀ z : GF256, ((0 : ZMod 2), (0 : GF256), z) ∈ S := by
     intro z
     let t := fun i : Nat => if z.val.getLsbD i then stdBasis16 i else 0
@@ -1081,7 +1083,6 @@ theorem code288_hamming_optimal {N : ℕ} (hN : 257 ≤ N) :
     rw [hfac3] at hdf
     rw [← hdf]
     simp only [Nat.descFactorial_succ, Nat.descFactorial_zero]
-    norm_num
   have h3 : (257 : ℕ).choose 3 ≤ N.choose 3 := Nat.choose_le_choose 3 hN
   omega
 
