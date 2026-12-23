@@ -53,7 +53,7 @@ theorem gold_apn_char2 {F : Type*} [Field F] [CharP F 2] {x₁ x₂ x₃ x₄ : 
         = (x₁ + x₂) * (x₁ + x₃) * (x₂ + x₃)
           + (2 : F) * (x₁ ^ 3 + x₂ ^ 3 + x₃ ^ 3
             + x₁ ^ 2 * x₂ + x₁ ^ 2 * x₃ + x₁ * x₂ ^ 2 + x₁ * x₃ ^ 2
-            + x₂ ^ 2 * x₃ + x₂ * x₃ ^ 2 + 3 * x₁ * x₂ * x₃) := by ring
+            + x₂ ^ 2 * x₃ + x₂ * x₃ ^ 2 + 2 * x₁ * x₂ * x₃) := by ring
     rw [h2, zero_mul, add_zero] at hid
     rw [← hid]
     exact h3
@@ -86,9 +86,8 @@ lemma cross_fiber_avoidance {K : Type*} [Field K] [CharP K 2] [NoCubeRoot K]
     have h2 : (2 : K) = 0 := by simpa using CharP.cast_eq_zero K 2
     have hpoly : (x₁ ^ 3 + (x₁ + emb s) ^ 3).im
         = (s ^ 2 * x₁.im + s * x₁.im ^ 2)
-          + (2 : K) * (x₁.re ^ 2 * x₁.im + x₁.re * x₁.im ^ 2 + x₁.im ^ 3
-            + x₁.re ^ 2 * s + x₁.re * x₁.im * s + x₁.im ^ 2 * s
-            + x₁.re * s ^ 2 + x₁.im * s ^ 2) := by
+          + (2 : K) * (3 * x₁.re ^ 2 * x₁.im + 3 * x₁.re * x₁.im ^ 2 + 2 * x₁.im ^ 3
+            + 3 * x₁.re * x₁.im * s + x₁.im * s ^ 2 + x₁.im ^ 2 * s) := by
       simp only [pow_succ, pow_zero, one_mul, add_im, mul_im, add_re, mul_re, emb_re, emb_im]
       ring
     rw [h2, zero_mul, add_zero] at hpoly
@@ -133,20 +132,20 @@ section Construction
 variable (K : Type*) [Field K] [Fintype K] [DecidableEq K] [CharP K 2] [NoCubeRoot K]
 
 /-- Core punctured + origin Gold APN graph `{(0, x, x^3) : x ∈ QuadExt K}`. -/
-def coreSet : Finset (Ambient K) :=
+noncomputable def coreSet : Finset (Ambient K) :=
   Finset.univ.image (fun x : QuadExt K => ((0 : ZMod 2), x, x ^ 3))
 
 /-- Base extension points `{(1, y, ω^2 y^3) : y ∈ K}`. -/
-def extBaseSet : Finset (Ambient K) :=
+noncomputable def extBaseSet : Finset (Ambient K) :=
   Finset.univ.image (fun y : K => ((1 : ZMod 2), emb y, omegaSq * emb (y ^ 3)))
 
 /-- Shifted extension points `{(1, y, ω^2 y^3 + φ(y)) : y ∈ K \ {0}}`. -/
-def extShiftSet (φ : K → K) : Finset (Ambient K) :=
+noncomputable def extShiftSet (φ : K → K) : Finset (Ambient K) :=
   (Finset.univ.erase (0 : K)).image
     (fun y : K => ((1 : ZMod 2), emb y, omegaSq * emb (y ^ 3) + emb (φ y)))
 
 /-- The full subfield affine-fiber Sidon set `S(K, φ) ⊂ F_2 × L × L`. -/
-def subfieldSidonSet (φ : K → K) : Finset (Ambient K) :=
+noncomputable def subfieldSidonSet (φ : K → K) : Finset (Ambient K) :=
   coreSet K ∪ (extBaseSet K ∪ extShiftSet K φ)
 
 lemma coreSet_card : (coreSet K).card = (Fintype.card K) ^ 2 := by
@@ -179,7 +178,7 @@ lemma disjoint_extBase_extShift {φ : K → K} (hφ0 : ∀ y : K, y ≠ 0 → φ
     (Prod.mk.inj (Prod.mk.inj hEq).2).2
   have h0 : emb (φ y₁) = 0 := by
     have := congrArg (omegaSq * emb (y₁ ^ 3) + ·) hz
-    rw [← add_assoc, CharTwo.add_self_eq_zero, zero_add, CharTwo.add_self_eq_zero] at this
+    rw [← add_assoc, CharTwo.add_self_eq_zero, zero_add] at this
     exact this
   have hφy0 : φ y₁ = 0 := emb_injective (by simpa using h0)
   exact hφ0 y₁ (Finset.mem_erase.mp hy₂).1 hφy0
@@ -256,7 +255,8 @@ lemma no_four_ext_zero {φ : K → K}
     (Prod.mk.inj (Prod.mk.inj hsum).2).2
   have hy3_sum : y₁ ^ 3 + y₂ ^ 3 + y₃ ^ 3 + y₄ ^ 3 = 0 := by
     have him := congrArg QuadExt.im hz_eq
-    simpa [add_im, omegaSq_mul_emb_im, emb_im] using him
+    simp only [add_im, omegaSq_mul_emb_im, emb_im, add_zero, zero_im] at him
+    exact him
   have hu_sum : u₁ + u₂ + u₃ + u₄ = 0 := by
     have hre := congrArg QuadExt.re hz_eq
     simp only [add_re, omegaSq_mul_emb_re, emb_re, zero_re] at hre
@@ -608,9 +608,9 @@ lemma cubic_polar_span_eq_top {L : Type*} [Field L] [Fintype L] [DecidableEq L] 
           rw [add_assoc, CharTwo.add_self_eq_zero, add_zero, add_comm] at this
           exact this
       · rintro (rfl | rfl)
-        · exact Or.inl (CharTwo.add_self_eq_zero x)
+        · exact Or.inl (CharTwo.add_self_eq_zero _)
         · right
-          rw [add_comm x 1, add_assoc, CharTwo.add_self_eq_zero, add_zero]
+          rw [add_comm _ 1, add_assoc, CharTwo.add_self_eq_zero, add_zero]
     rw [hset, Finset.card_pair]
     intro h
     have := congrArg (x + ·) h
@@ -631,7 +631,9 @@ lemma cubic_polar_span_eq_top {L : Type*} [Field L] [Fintype L] [DecidableEq L] 
   let Hfin : Finset L := Finset.univ.filter (· ∈ H)
   have hH_card_lt : Hfin.card < Fintype.card L := by
     have hsub : (H : Set L) ≠ Set.univ := by
-      intro hu; apply hne; ext x; simp [Set.ext_iff.mp hu x]
+      intro hu; apply hne; ext x
+      have hx := Set.ext_iff.mp hu x
+      simpa using hx
     have hlt : Hfin.card < (Finset.univ : Finset L).card := by
       apply Finset.card_lt_card
       rw [Finset.ssubset_iff_subset_ne]
@@ -706,7 +708,7 @@ lemma cubic_polar_span_eq_top {L : Type*} [Field L] [Fintype L] [DecidableEq L] 
     rw [hHfin_eq_S0]; omega
   have hex_u : ∃ u ∈ H, u ≠ 0 := by
     by_contra hno
-    push_neg at hno
+    push Not at hno
     have hsub : Hfin ⊆ ({0} : Finset L) := by
       intro x hx
       simp only [Hfin, Finset.mem_filter, Finset.mem_univ, true_and] at hx
@@ -717,7 +719,7 @@ lemma cubic_polar_span_eq_top {L : Type*} [Field L] [Fintype L] [DecidableEq L] 
   rcases hex_u with ⟨u, huH, hu0⟩
   have hex_v : ∃ v : L, v ∉ H := by
     by_contra hall
-    push_neg at hall
+    push Not at hall
     apply hne; ext x; simp [hall x]
   rcases hex_v with ⟨v, hvH⟩
   have hex_w : ∃ w : L, w ∉ R := by
@@ -796,7 +798,7 @@ lemma cubic_polar_span_eq_top {L : Type*} [Field L] [Fintype L] [DecidableEq L] 
             have hdiff : (c + c₂) * (c + c₂ + c₁) = 0 := by
               have hid : (c + c₂) * (c + c₂ + c₁)
                   = (c ^ 2 + c * c₁ + c₁ ^ 2) + (c₂ ^ 2 + c₂ * c₁ + c₁ ^ 2)
-                    + (2 : L) * (c * c₂ + c₁ ^ 2) := by ring
+                    + (2 : L) * (c * c₂ - c₁ ^ 2) := by ring
               rw [h2L, zero_mul, add_zero, hq_c, hq_c2, add_zero] at hid
               exact hid
             rcases mul_eq_zero.mp hdiff with hcc2 | hcc12
@@ -828,7 +830,7 @@ lemma cubic_polar_span_eq_top {L : Type*} [Field L] [Fintype L] [DecidableEq L] 
     have hfib_sum := Finset.card_eq_sum_card_fiberwise
       (s := Finset.univ.erase (0 : L)) (t := Rfin.erase 0) (f := fun c : L => c ^ 3)
       (fun c hc => by
-        simp only [Finset.mem_coe, Finset.mem_erase, Finset.mem_univ, and_true,
+        simp only [Finset.mem_coe, Finset.mem_erase, Finset.mem_univ, and_true, true_and,
           Rfin, Finset.mem_filter] at hc ⊢
         exact ⟨pow_ne_zero 3 hc, hcube_R c⟩)
     rw [hfib_sum]
@@ -856,7 +858,9 @@ theorem subfieldSidonSet_fullSpan {φ : K → K} (hK : 3 ≤ Fintype.card K) :
   have hcore_mem : ∀ x : QuadExt K, ((0 : ZMod 2), x, x ^ 3) ∈ S := by
     intro x
     by_cases hx : x = 0
-    · subst hx; simpa using S.zero_mem
+    · subst hx
+      rw [zero_pow (by decide)]
+      exact S.zero_mem
     · apply Submodule.subset_span
       simp only [Finset.mem_coe, Finset.mem_erase]
       refine ⟨fun h => hx (Prod.mk.inj (Prod.mk.inj h).2).1, ?_⟩
@@ -897,7 +901,7 @@ theorem subfieldSidonSet_fullSpan {φ : K → K} (hK : 3 ≤ Fintype.card K) :
     have htop := cubic_polar_span_eq_top hLcard
     let T : AddSubgroup (QuadExt K) :=
       { carrier := { z : QuadExt K | ((0 : ZMod 2), (0 : QuadExt K), z) ∈ S }
-        zero_mem' := by simpa using S.zero_mem
+        zero_mem' := S.zero_mem
         add_mem' := fun ha hb => by simpa using S.add_mem ha hb
         neg_mem' := fun ha => by simpa using S.neg_mem ha }
     have hle : AddSubgroup.closure { z : QuadExt K | ∃ a b : QuadExt K, z = a ^ 2 * b + a * b ^ 2 } ≤ T := by
@@ -923,7 +927,7 @@ theorem subfieldSidonSet_fullSpan {φ : K → K} (hK : 3 ≤ Fintype.card K) :
   have he0_mem : ((1 : ZMod 2), (0 : QuadExt K), (0 : QuadExt K)) ∈ S := by
     apply Submodule.subset_span
     simp only [Finset.mem_coe, Finset.mem_erase]
-    refine ⟨by decide, ?_⟩
+    refine ⟨fun h => (by decide : (1 : ZMod 2) ≠ 0) (congrArg Prod.fst h), ?_⟩
     apply Finset.mem_union_right
     apply Finset.mem_union_left
     rw [extBaseSet, Finset.mem_image]
@@ -934,7 +938,7 @@ theorem subfieldSidonSet_fullSpan {φ : K → K} (hK : 3 ≤ Fintype.card K) :
   have hxz : ((0 : ZMod 2), x, z) ∈ S := by
     have := S.add_mem (hx_mem x) (hz_mem z)
     simpa using this
-  have h01 : e = 0 ∨ e = 1 := by revert e; decide
+  have h01 : e = 0 ∨ e = 1 := (by decide : ∀ c : ZMod 2, c = 0 ∨ c = 1) e
   rcases h01 with rfl | rfl
   · exact hxz
   · have := S.add_mem he0_mem hxz
@@ -1009,7 +1013,7 @@ theorem subfieldSidonSet_beats_thornburgh {h k : ℕ} (hh : 5 ≤ h)
     nlinarith
   have hsqrt_lt : Nat.sqrt (2 ^ (2 * h + 3)) < 2 ^ (h + 2) - 5 := by
     by_contra hge
-    push_neg at hge
+    push Not at hge
     have h1 : (2 ^ (h + 2) - 5) ^ 2 ≤ (Nat.sqrt (2 ^ (2 * h + 3))) ^ 2 :=
       Nat.pow_le_pow_left hge 2
     have h2 : (Nat.sqrt (2 ^ (2 * h + 3))) ^ 2 ≤ 2 ^ (2 * h + 3) := by

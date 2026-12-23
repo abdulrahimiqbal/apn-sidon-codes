@@ -848,7 +848,7 @@ theorem code287_fullSpan :
   have hxz : ((0 : ZMod 2), x, z) ∈ S := by
     have := S.add_mem (hx_mem x) (hz_mem z)
     simpa using this
-  have h01 : e = 0 ∨ e = 1 := by revert e; decide
+  have h01 : e = 0 ∨ e = 1 := (by decide : ∀ c : ZMod 2, c = 0 ∨ c = 1) e
   rcases h01 with rfl | rfl
   · exact hxz
   · have := S.add_mem he0_mem hxz
