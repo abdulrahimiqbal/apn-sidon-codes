@@ -973,7 +973,10 @@ theorem code287_fullSpan :
     intro p i hi
     cases p
     · exact ⟨rfl, rfl, rfl⟩
-    · simp [stdBasis16, stdBasisRaw, hi]
+    · dsimp only [stdBasis16, stdBasisRaw]
+      split_ifs
+      · exact ⟨rfl, rfl, rfl⟩
+      · omega
   have hx_term : ∀ (p : Bool) (i : Nat), i < 8 →
       ((if p then stdBasis16 (i + 8) else (0 : Space17)).1 = 0) ∧
       ((if p then stdBasis16 (i + 8) else (0 : Space17)).2.1.val = (if p then 1#8 <<< i else 0#8)) ∧
@@ -981,8 +984,10 @@ theorem code287_fullSpan :
     intro p i hi
     cases p
     · exact ⟨rfl, rfl, rfl⟩
-    · have hnot : ¬ (i + 8 < 8) := by omega
-      simp [stdBasis16, stdBasisRaw, hnot]
+    · dsimp only [stdBasis16, stdBasisRaw]
+      split_ifs
+      · omega
+      · exact ⟨rfl, by rw [Nat.add_sub_cancel], rfl⟩
   have hz_mem : ∀ z : GF256, ((0 : ZMod 2), (0 : GF256), z) ∈ S := by
     intro z
     let t := fun i : Nat => if z.val.getLsbD i then stdBasis16 i else 0
